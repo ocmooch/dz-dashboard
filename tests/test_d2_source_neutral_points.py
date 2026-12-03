@@ -11,12 +11,14 @@ from ff_pipeline.repository.models import (
     Matchup,
     PlayerStatsRaw,
     PlayerStatsScored,
+    Projection,
     Season,
     TeamRoster,
 )
 from sqlalchemy import Float, and_, cast, create_engine, func, select
 from sqlalchemy.orm import Session
 
+from ff_dashboard.analytics.matchups import box_score
 from ff_dashboard.analytics.scoring import (
     authoritative_week_points,
     official_points,
@@ -226,3 +228,49 @@ def test_sleeper_box_score_uses_platform_points(scored_mixed_db: Path) -> None:
         assert side["starter_points"] == pytest.approx(float(official_total), abs=0.05)
     finally:
         eng.dispose()
+
+
+def test_sleeper_box_score_flags_projection_per_row(scored_mixed_db: Path, tmp_path: Path) -> None:
+    out = tmp_path / "fantasy.db"
+    src = sqlite3.connect(f"file:{scored_mixed_db}?mode=ro", uri=True)
+    dst = sqlite3.connect(out)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+    eng = create_engine(f"sqlite:///{out}", future=True)
+    try:
+        with Session(eng) as s:
+            m = _first_sleeper_game(s)
+            matchup_id = m.matchup_id
+            projected_id = s.scalars(
+                select(TeamRoster.player_id)
+                .where(
+                    TeamRoster.team_id == m.team_id,
+                    TeamRoster.season_year == SLEEPER_YEAR,
+                    TeamRoster.week == m.week,
+                )
+                .order_by(TeamRoster.player_id)
+                .limit(1)
+            ).one()
+            s.add(
+                Projection(
+                    player_id=projected_id,
+                    season_year=SLEEPER_YEAR,
+                    week=m.week,
+                    source="d2_test",
+                    projected_points=12.5,
+                )
+            )
+            s.commit()
+        with Session(eng) as s:
+            data = box_score(s, matchup_id)
+    finally:
+        eng.dispose()
+    assert data is not None
+    assert data["projections_available"] is True
+    rows = data["home"]["lineup"] + data["away"]["lineup"]
+    assert any(p["projection"] is None for p in rows)
+    for p in rows:
+        assert p["projection_available"] is (p["player_id"] == projected_id)
