@@ -812,6 +812,7 @@ def _team_box(
     projections = _batch_projections(session, player_ids, season.year, week, cluster_members)
     projection_coverage = coverage_status_for_projection_week(session, season.year, week)
     projections_available_for_week = projection_coverage["status"] == "present"
+    is_sleeper = season_provenance(session, season.season_id)["platform"] == "sleeper"
     projection_reason = (
         str(projection_coverage["reason"])
         if projection_coverage.get("reason") is not None
@@ -897,7 +898,10 @@ def _team_box(
             if league_points is not None and projection is not None
             else None
         )
-        projection_available = projections_available_for_week
+        # Sleeper seasons flag per row; legacy payloads keep the week-level flag.
+        projection_available = (
+            projection is not None if is_sleeper else projections_available_for_week
+        )
         player_projection_reason = None
         if projection is None and not projections_available_for_week:
             player_projection_reason = projection_reason
