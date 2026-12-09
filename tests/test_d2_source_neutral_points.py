@@ -274,3 +274,71 @@ def test_sleeper_box_score_flags_projection_per_row(scored_mixed_db: Path, tmp_p
     assert any(p["projection"] is None for p in rows)
     for p in rows:
         assert p["projection_available"] is (p["player_id"] == projected_id)
+
+
+def test_box_score_prefers_sleeper_and_labels_espn_gapfill(
+    scored_mixed_db: Path, tmp_path: Path
+) -> None:
+    """ESPN fills only a hollow Sleeper projection and never masks a real one,
+    even when its row is newer; the chosen source is surfaced per row."""
+    from datetime import UTC, datetime
+
+    out = tmp_path / "fantasy.db"
+    src = sqlite3.connect(f"file:{scored_mixed_db}?mode=ro", uri=True)
+    dst = sqlite3.connect(out)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+    older = datetime(2026, 1, 1, tzinfo=UTC)
+    newer = datetime(2026, 1, 2, tzinfo=UTC)
+    eng = create_engine(f"sqlite:///{out}", future=True)
+    try:
+        with Session(eng) as s:
+            m = _first_sleeper_game(s)
+            matchup_id = m.matchup_id
+            gap_id, real_id = s.scalars(
+                select(TeamRoster.player_id)
+                .where(
+                    TeamRoster.team_id == m.team_id,
+                    TeamRoster.season_year == SLEEPER_YEAR,
+                    TeamRoster.week == m.week,
+                )
+                .order_by(TeamRoster.player_id)
+                .limit(2)
+            ).all()
+            s.execute(
+                Projection.__table__.delete().where(
+                    Projection.player_id.in_([gap_id, real_id]),
+                    Projection.season_year == SLEEPER_YEAR,
+                    Projection.week == m.week,
+                )
+            )
+            for pid, source, pts, at in (
+                (gap_id, "sleeper", 0.0, older),  # hollow Sleeper row
+                (gap_id, "espn", 11.77, newer),
+                (real_id, "sleeper", 14.0, older),  # real Sleeper projection
+                (real_id, "espn", 9.0, newer),  # newer ESPN must not mask it
+            ):
+                s.add(
+                    Projection(
+                        player_id=pid,
+                        season_year=SLEEPER_YEAR,
+                        week=m.week,
+                        source=source,
+                        projected_points=pts,
+                        fetched_at=at,
+                    )
+                )
+            s.commit()
+        with Session(eng) as s:
+            data = box_score(s, matchup_id)
+    finally:
+        eng.dispose()
+    assert data is not None
+    rows = {p["player_id"]: p for p in data["home"]["lineup"] + data["away"]["lineup"]}
+    assert (rows[gap_id]["projection"], rows[gap_id]["projection_source"]) == (11.77, "espn")
+    assert (rows[real_id]["projection"], rows[real_id]["projection_source"]) == (14.0, "sleeper")
+    unprojected = [p for p in rows.values() if p["projection"] is None]
+    assert all(p["projection_source"] is None for p in unprojected)

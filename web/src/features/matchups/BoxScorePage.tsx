@@ -191,6 +191,15 @@ function PlayerRow({ p, muted = false }: { p: BoxPlayer; muted?: boolean }) {
             projection data the box score shows one top-level note instead of a
             gap chip on every row. */}
         {p.projection != null ? num(p.projection) : "—"}
+        {p.projection != null && p.projection_source === "espn" && (
+          // ESPN gap-fill: Sleeper never projected this player-week.
+          <span
+            className="ml-1 rounded border border-[color:var(--hairline)] px-1 py-0.5 align-middle text-[9px] font-bold leading-none text-faint"
+            title="ESPN projection: Sleeper had none for this player-week"
+          >
+            ESPN
+          </span>
+        )}
       </td>
       <td className="dz-num text-faint">{p.team_point_share != null ? pct(p.team_point_share) : "—"}</td>
       <td className="dz-num">

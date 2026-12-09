@@ -484,8 +484,12 @@ def _batch_projections(
     season_year: int,
     week: int,
     cluster_members: dict[int, list[int]] | None = None,
-) -> dict[int, ProjectionModel]:
-    """Latest projection row per player for a given season/week, in one query."""
+) -> dict[int, dict[str, ProjectionModel]]:
+    """Latest projection row per player *and source* for a season/week, in one query.
+
+    Keyed by source so the caller can prefer Sleeper over the ESPN gap-fill
+    (:func:`_pick_projection`) instead of letting the newest ``fetched_at`` win.
+    """
     if not player_ids:
         return {}
     from sqlalchemy import func
@@ -497,6 +501,7 @@ def _batch_projections(
     sub = (
         select(
             ProjectionModel.player_id,
+            ProjectionModel.source,
             func.max(ProjectionModel.fetched_at).label("latest"),
         )
         .where(
@@ -504,7 +509,7 @@ def _batch_projections(
             ProjectionModel.season_year == season_year,
             ProjectionModel.week == week,
         )
-        .group_by(ProjectionModel.player_id)
+        .group_by(ProjectionModel.player_id, ProjectionModel.source)
         .subquery()
     )
     rows = (
@@ -513,6 +518,7 @@ def _batch_projections(
             .join(
                 sub,
                 (ProjectionModel.player_id == sub.c.player_id)
+                & (ProjectionModel.source == sub.c.source)
                 & (ProjectionModel.fetched_at == sub.c.latest),
             )
             # The subquery's max(fetched_at) is scoped to this season/week, but the
@@ -527,15 +533,44 @@ def _batch_projections(
         .scalars()
         .all()
     )
-    by_member = {int(r.player_id): r for r in rows}
-    out: dict[int, ProjectionModel] = {}
+    by_member: dict[int, dict[str, ProjectionModel]] = {}
+    for r in rows:
+        by_member.setdefault(int(r.player_id), {})[str(r.source)] = r
+    out: dict[int, dict[str, ProjectionModel]] = {}
     for player_id in player_ids:
         for member_id in cluster_members[player_id]:
-            row = by_member.get(member_id)
-            if row is not None:
-                out[player_id] = row
+            member_rows = by_member.get(member_id)
+            if member_rows:
+                out[player_id] = member_rows
                 break
     return out
+
+
+# The ESPN gap-fill (Phase 1 ``espn-gapfill``) only writes where Sleeper has no
+# real projection; it must never mask one, whichever row is newer.
+_FALLBACK_PROJECTION_SOURCE = "espn"
+
+
+def _pick_projection(
+    rows_by_source: dict[str, Any] | None, rules: ScoringRules
+) -> tuple[float | None, str | None]:
+    """``(projected points, source)`` for a player-week, or ``(None, None)``.
+
+    A real projection from the primary source (Sleeper) wins; ESPN is used only
+    when the primary has none (missing or hollow).
+    """
+    if not rows_by_source:
+        return None, None
+    primary = [row for src, row in rows_by_source.items() if src != _FALLBACK_PROJECTION_SOURCE]
+    ordered = sorted(primary, key=lambda row: row.fetched_at, reverse=True)
+    fallback = rows_by_source.get(_FALLBACK_PROJECTION_SOURCE)
+    if fallback is not None:
+        ordered.append(fallback)
+    for row in ordered:
+        value = _real_projection(proj_row=row, rules=rules)
+        if value is not None:
+            return value, str(row.source)
+    return None, None
 
 
 # How much nflverse-credited production, while the league scored 0, counts as a
@@ -890,8 +925,8 @@ def _team_box(
         # all-zero rows for unprojected players (and entire pre-2018 seasons), so
         # treat a 0 as "no projection" (renders a gap / dash) rather than a bogus
         # 0.0 next to the player.
-        projection = _real_projection(
-            proj_row=projections.get(player.player_id), rules=scoring_rules
+        projection, projection_source = _pick_projection(
+            projections.get(player.player_id), scoring_rules
         )
         projection_delta = (
             round(league_points - projection, 2)
@@ -985,6 +1020,7 @@ def _team_box(
             "is_starter": is_starter,
             "breakdown": breakdown,
             "projection": projection,
+            "projection_source": projection_source,
             "projection_delta": projection_delta,
             "projection_available": projection_available,
             "projection_reason": player_projection_reason,

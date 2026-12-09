@@ -235,7 +235,7 @@ genuinely missing for that team/week still returns `"league_points": null,
           "roster_slot": "QB", "player_id": 882, "player_name": "Lamar Jackson",
           "league_points": 27.78, "is_starter": true,
           "breakdown": { "passing": 19.48, "rushing": 8.30, "bonus": 0.0 },
-          "projection": 22.4, "available": true
+          "projection": 22.4, "projection_source": "sleeper", "available": true
         },
         {
           "roster_slot": "DEF", "player_id": 9001, "player_name": "Ravens D/ST",
@@ -251,6 +251,10 @@ genuinely missing for that team/week still returns `"league_points": null,
   "meta": { "...": "..." }
 }
 ```
+
+`projection_source` names where `projection` came from (`null` when there is none). A real
+Sleeper projection always wins; `"espn"` appears only where Phase 1's ESPN gap-fill covered a
+player-week Sleeper never projected (or left hollow), and the box score labels those rows.
 
 ### `GET /v1/meta` (coverage powering gap banners)
 
