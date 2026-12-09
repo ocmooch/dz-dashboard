@@ -140,6 +140,9 @@ class CoverageFeedCell(BaseModel):
     row_count: int
     projected_points_count: int | None = None
     projected_stats_count: int | None = None
+    # Projections feed only: real-projection count per source (e.g. sleeper,
+    # espn) for provenance; the totals above are unchanged.
+    real_by_source: dict[str, int] | None = None
 
 
 # ---------------------------------------------------------------------------
