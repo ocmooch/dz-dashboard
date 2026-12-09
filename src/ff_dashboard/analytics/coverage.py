@@ -31,6 +31,8 @@ from sqlalchemy import Integer, and_, distinct, func, select
 from sqlalchemy import cast as sql_cast
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from sqlalchemy.orm import Session
 
 # A documented gap from the Phase 1 reliability map that we still can't detect
@@ -200,15 +202,18 @@ def coverage_status_for_projection_week(
     "not captured" gap, so we ignore them. See :func:`_real_projection_signals`
     for the two shapes a *real* projection takes (scored points vs stats-only).
     """
-    rows, real_points, stats_only = session.execute(
+    per_source = session.execute(
         select(
+            Projection.source,
             func.count(Projection.projection_id),
             *_real_projection_signals(),
-        ).where(Projection.season_year == season_year, Projection.week == week)
-    ).one()
-    row_count = int(rows or 0)
-    points_count = int(real_points or 0)
-    stats_count = int(stats_only or 0)
+        )
+        .where(Projection.season_year == season_year, Projection.week == week)
+        .group_by(Projection.source)
+    ).all()
+    row_count = sum(int(rows or 0) for _, rows, _, _ in per_source)
+    points_count = sum(int(points or 0) for _, _, points, _ in per_source)
+    stats_count = sum(int(stats or 0) for _, _, _, stats in per_source)
     if points_count == 0 and stats_count == 0:
         # No rows, or only hollow source rows: both are "not captured" to the UI.
         return {
@@ -217,6 +222,7 @@ def coverage_status_for_projection_week(
             "row_count": row_count,
             "projected_points_count": 0,
             "projected_stats_count": 0,
+            "real_by_source": {},
         }
     return {
         "status": "present",
@@ -224,7 +230,23 @@ def coverage_status_for_projection_week(
         "row_count": row_count,
         "projected_points_count": points_count,
         "projected_stats_count": stats_count,
+        "real_by_source": _real_by_source(
+            (str(src), int(points or 0) + int(stats or 0)) for src, _, points, stats in per_source
+        ),
     }
+
+
+def _real_by_source(pairs: Iterable[tuple[str, int]]) -> dict[str, int]:
+    """Real-projection counts per source, dropping sources with none (hollow-only).
+
+    Kept for provenance: it shows which weeks the ESPN gap-fill (``"espn"``)
+    contributed to, next to Sleeper, without changing the present/absent call.
+    """
+    out: dict[str, int] = {}
+    for source, count in pairs:
+        if count:
+            out[source] = out.get(source, 0) + count
+    return dict(sorted(out.items()))
 
 
 def compute_coverage_matrix(session: Session) -> dict[str, object]:
@@ -319,28 +341,37 @@ def _projection_cells(session: Session) -> list[dict[str, object]]:
         select(
             Projection.season_year,
             Projection.week,
+            Projection.source,
             func.count(Projection.projection_id),
             scored,
             stats_only,
         )
-        .group_by(Projection.season_year, Projection.week)
-        .order_by(Projection.season_year, Projection.week)
+        .group_by(Projection.season_year, Projection.week, Projection.source)
+        .order_by(Projection.season_year, Projection.week, Projection.source)
     )
+    by_week: dict[tuple[int, int], list[tuple[str, int, int, int]]] = {}
+    for season_year, week, source, rows, points, stats in session.execute(stmt).all():
+        by_week.setdefault((int(season_year), int(week)), []).append(
+            (str(source), int(rows or 0), int(points or 0), int(stats or 0))
+        )
     cells: list[dict[str, object]] = []
-    for season_year, week, rows, points, stats in session.execute(stmt).all():
-        row_count = int(rows or 0)
-        points_count = int(points or 0)
-        stats_count = int(stats or 0)
+    for (season_year, week), per_source in by_week.items():
+        row_count = sum(rows for _, rows, _, _ in per_source)
+        points_count = sum(points for _, _, points, _ in per_source)
+        stats_count = sum(stats for _, _, _, stats in per_source)
         present = points_count > 0 or stats_count > 0
         cells.append(
             {
-                "season_year": int(season_year),
-                "week": int(week),
+                "season_year": season_year,
+                "week": week,
                 "status": "present" if present else "absent",
                 "reason": None if present else "projections_not_captured",
                 "row_count": row_count,
                 "projected_points_count": points_count,
                 "projected_stats_count": stats_count,
+                "real_by_source": _real_by_source(
+                    (src, points + stats) for src, _, points, stats in per_source
+                ),
             }
         )
     return cells

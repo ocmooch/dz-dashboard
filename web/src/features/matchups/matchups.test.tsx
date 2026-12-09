@@ -454,6 +454,33 @@ describe("BoxScorePage", () => {
     expect(screen.queryByText("miss")).not.toBeInTheDocument();
   });
 
+  it("labels an ESPN gap-fill projection and leaves Sleeper projections unlabelled", async () => {
+    get.mockImplementation(() =>
+      Promise.resolve(
+        envelope({
+          ...BOX,
+          home: {
+            ...BOX.home,
+            lineup: [
+              {
+                ...BOX.home.lineup[0],
+                projection: 11.77,
+                projection_source: "espn",
+                projection_delta: 12.23,
+              },
+              { ...BOX.home.lineup[2], projection: 14, projection_source: "sleeper", projection_delta: 12 },
+            ],
+          },
+        }),
+      ),
+    );
+    renderWithProviders(<BoxScorePage />, "/matchups/712");
+
+    const badge = await screen.findByText("ESPN");
+    expect(badge).toHaveAttribute("title", expect.stringMatching(/Sleeper had none/));
+    expect(screen.getAllByText("ESPN")).toHaveLength(1);
+  });
+
   it("shows one top-level note (not per-row gaps) when the season has no projections", async () => {
     get.mockImplementation(() =>
       Promise.resolve(

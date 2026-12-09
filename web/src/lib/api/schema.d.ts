@@ -1105,6 +1105,8 @@ export interface components {
             };
             /** Projection */
             projection?: number | null;
+            /** Projection Source */
+            projection_source?: string | null;
             /** Projection Delta */
             projection_delta?: number | null;
             /**
@@ -1480,6 +1482,10 @@ export interface components {
             projected_points_count?: number | null;
             /** Projected Stats Count */
             projected_stats_count?: number | null;
+            /** Real By Source */
+            real_by_source?: {
+                [key: string]: number;
+            } | null;
         };
         /** CoverageMatrix */
         CoverageMatrix: {
