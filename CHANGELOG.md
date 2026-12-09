@@ -4,6 +4,18 @@ Reverse-chronological history for completed passes, audits, and notable data-reg
 Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organized records see
 `docs/archive/COMPLETED_WORK.md` (all finished work) and `docs/ACTIVE_WORK.md` (all remaining work).
 
+## 2026-12-09 — Release v0.6.0 (dev → main promotion) + danger-zone v2.0.8
+
+- **Sleeper projections preferred, ESPN gap-fill labelled** (#148): box-score rows carry
+  `projection_source` (`sleeper` / `espn` / null); a real Sleeper value always wins and ESPN only
+  fills a missing or hollow one. The UI shows a small ESPN badge. Coverage counts split by source.
+- **Per-row projection availability on Sleeper box scores** (#144): a row with no projection no
+  longer reports `projection_available: true`. Legacy payloads unchanged.
+- **`uv.lock` on `ff-pipeline` 2.0.8** (#141–#143, #145, #147); CI fails on a stale `uv.lock`
+  (#141); npm lockfile refreshed (#146).
+- **Version bumped `0.5.1` → `0.6.0`** (minor: additive contract field `projection_source`);
+  `dev` promoted to `main`, tagged `v0.6.0`.
+
 ## 2026-11-10 — Release v0.5.1 (dev → main promotion) + danger-zone v2.0.3
 
 - **Home names the last finished season's champion** (#138): once 2026 was scored, the card's
