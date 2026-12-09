@@ -47,3 +47,5 @@ npm-debug.log*
 
 # temporary files
 /docs/PHASE3_DRAFT.md
+# Session handoff (local only)
+.claude/handoff.md
