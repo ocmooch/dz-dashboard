@@ -43,6 +43,8 @@ from ff_dashboard.analytics.records import (
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from sqlalchemy.orm import Session
 
 
@@ -222,3 +224,57 @@ def test_coverage_matrix_reports_relevance_feeds_and_identity_splits(session: Se
     assert candidate["name_full"] == "Split Sam"
     assert {m["rostered"] for m in candidate["members"]} == {True, False}
     assert relevance["source_identity_mismatch_count"] == 0  # type: ignore[index]
+
+
+def test_projection_coverage_splits_real_counts_by_source(
+    fixture_db_path: Path, tmp_path: Path
+) -> None:
+    """``real_by_source`` records which sources contributed real projections
+    (provenance for the ESPN gap-fill); hollow-only sources are left out and the
+    present/absent call and totals are unchanged."""
+    import sqlite3
+
+    from ff_pipeline.repository.models import Player, Projection
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session as WritableSession
+
+    out = tmp_path / "fantasy.db"
+    src = sqlite3.connect(f"file:{fixture_db_path}?mode=ro", uri=True)
+    dst = sqlite3.connect(out)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+    eng = create_engine(f"sqlite:///{out}", future=True)
+    try:
+        with WritableSession(eng) as s:
+            pid = s.scalars(select(Player.player_id).order_by(Player.player_id).limit(1)).one()
+            s.add(
+                Projection(
+                    player_id=pid, season_year=2017, week=1, source="espn", projected_points=9.5
+                )
+            )
+            s.add(
+                Projection(
+                    player_id=pid, season_year=2017, week=3, source="espn", projected_points=0
+                )
+            )
+            s.commit()
+        with WritableSession(eng) as s:
+            week1 = coverage_status_for_projection_week(s, 2017, 1)
+            hollow = coverage_status_for_projection_week(s, 2017, 3)
+            cells = {
+                (c["season_year"], c["week"]): c
+                for c in compute_coverage_matrix(s)["feeds"]["projections"]  # type: ignore[index]
+            }
+    finally:
+        eng.dispose()
+
+    assert week1["real_by_source"] == {"espn": 1, "fixture": 2}
+    assert week1["projected_points_count"] == 3
+    assert hollow["status"] == "absent"
+    assert hollow["real_by_source"] == {}
+    assert cells[(2017, 1)]["real_by_source"] == {"espn": 1, "fixture": 2}
+    assert cells[(2017, 3)]["status"] == "absent"
+    assert cells[(2017, 3)]["real_by_source"] == {}

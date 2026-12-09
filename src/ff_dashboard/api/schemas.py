@@ -140,6 +140,9 @@ class CoverageFeedCell(BaseModel):
     row_count: int
     projected_points_count: int | None = None
     projected_stats_count: int | None = None
+    # Projections feed only: real-projection count per source (e.g. sleeper,
+    # espn) for provenance; the totals above are unchanged.
+    real_by_source: dict[str, int] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -1477,6 +1480,9 @@ class BoxPlayer(BaseModel):
     is_starter: bool
     breakdown: dict[str, Any] = {}
     projection: float | None = None
+    # Where ``projection`` came from: ``"sleeper"``, or ``"espn"`` when the
+    # Phase 1 ESPN gap-fill covered a player-week Sleeper never projected.
+    projection_source: str | None = None
     projection_delta: float | None = None
     projection_available: bool = True
     projection_reason: str | None = None
