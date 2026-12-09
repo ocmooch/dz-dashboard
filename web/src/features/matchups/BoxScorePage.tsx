@@ -42,10 +42,15 @@ function isIR(slot: string | null | undefined): boolean {
   return !!slot && IR_SLOT_NAMES.has(slot.toUpperCase());
 }
 
+/** Reserve-slot eligibility flags (``analytics/reserve_eligibility.py::_FLAG``) and the
+ *  badge for a player held in reserve without one. */
+const RESERVE_FLAGS = new Set(["IR", "PUP", "SUS", "NA", "DNR", "COV", "O", "D", "Q"]);
+const IR_HOLD_LABEL = "IR HOLD";
+
 function contextTone(label: string | null | undefined): string {
   if (label === "DATA") return "border-[color:var(--loss)] text-loss";
-  if (label === "INJ") return "border-[color:var(--warn)] text-[var(--warn)]";
-  if (label === "RES") return "border-[color:var(--muted)] text-muted";
+  if (label === "INJ" || label === IR_HOLD_LABEL) return "border-[color:var(--warn)] text-[var(--warn)]";
+  if (label === "RES" || RESERVE_FLAGS.has(label ?? "")) return "border-[color:var(--muted)] text-muted";
   if (label === HAMLIN_LABEL) return "border-[color:var(--accent)] text-accent";
   return "border-[color:var(--hairline)] text-faint";
 }

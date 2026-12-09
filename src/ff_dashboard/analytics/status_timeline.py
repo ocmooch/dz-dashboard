@@ -60,6 +60,7 @@ _SLEEPER_PRACTICE = {"full": "Full", "limited": "Ltd", "dnp": "DNP"}
 
 class SleeperStatus(InjuryFields):
     roster_status: str | None  # IR / PUP / Sus / NA / ... (never a badge)
+    raw_status: str | None  # the snapshot's injury_status as Sleeper wrote it
     depth_chart: str | None  # "WR2"
     nfl_team: str | None
     as_of: date | None
@@ -69,6 +70,8 @@ class MergedStatus(InjuryFields):
     injury_source: str | None  # "nflverse" | "sleeper" | None
     injury_as_of: date | None  # the Sleeper snapshot date; None for nflverse
     sleeper_roster_status: str | None  # feeds the IR-slot eligibility text only
+    sleeper_status: str | None  # raw Sleeper injury_status at kickoff (reserve-slot rules)
+    sleeper_as_of: date | None  # that snapshot's date; None = no snapshot near kickoff
 
 
 def week_kickoff(year: int, week: int) -> date:
@@ -102,6 +105,7 @@ def sleeper_status_fields(snap: PlayerStatusSnapshot | None) -> SleeperStatus:
             injury_secondary=None,
             injury_practice_status=None,
             roster_status=None,
+            raw_status=None,
             depth_chart=None,
             nfl_team=None,
             as_of=None,
@@ -117,6 +121,7 @@ def sleeper_status_fields(snap: PlayerStatusSnapshot | None) -> SleeperStatus:
         injury_secondary=None,
         injury_practice_status=_SLEEPER_PRACTICE.get(practice.lower()) if practice else None,
         roster_status=raw if raw and game is None else None,
+        raw_status=raw,
         depth_chart=depth,
         nfl_team=_clean(snap.nfl_team),
         as_of=snap.as_of_date,
@@ -170,6 +175,8 @@ def week_status(
                 injury_source=NFLVERSE,
                 injury_as_of=None,
                 sleeper_roster_status=sleeper["roster_status"],
+                sleeper_status=sleeper["raw_status"],
+                sleeper_as_of=sleeper["as_of"],
             )
         elif sleeper["as_of"] is not None:
             has_designation = any(
@@ -184,6 +191,8 @@ def week_status(
                 injury_source=SLEEPER if has_designation else None,
                 injury_as_of=sleeper["as_of"] if has_designation else None,
                 sleeper_roster_status=sleeper["roster_status"],
+                sleeper_status=sleeper["raw_status"],
+                sleeper_as_of=sleeper["as_of"],
             )
     return out
 
@@ -194,6 +203,8 @@ def empty_status() -> MergedStatus:
         injury_source=None,
         injury_as_of=None,
         sleeper_roster_status=None,
+        sleeper_status=None,
+        sleeper_as_of=None,
     )
 
 
@@ -215,10 +226,13 @@ def for_player(merged: Mapping[int, MergedStatus], player_id: int, *, played: bo
     return cleared
 
 
+_INTERNAL_FIELDS = frozenset({"sleeper_roster_status", "sleeper_status", "sleeper_as_of"})
+
+
 def badge_fields(status: MergedStatus) -> dict[str, Any]:
-    """The fields a box-score / roster player row carries (``sleeper_roster_status`` stays
-    internal: it only feeds the IR-slot eligibility text)."""
-    return {k: v for k, v in status.items() if k != "sleeper_roster_status"}
+    """The fields a box-score / roster player row carries (the ``sleeper_*`` fields stay
+    internal: they only feed the IR-slot eligibility logic)."""
+    return {k: v for k, v in status.items() if k not in _INTERNAL_FIELDS}
 
 
 # ---------------------------------------------------------------------------
