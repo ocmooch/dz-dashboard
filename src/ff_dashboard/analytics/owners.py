@@ -65,8 +65,8 @@ def _playoff_participation(session: Session) -> tuple[dict[int, set[int]], set[i
 
     ``made_by_season[season_id]`` is the set of teams with ≥1 ``is_playoff``
     matchup that is **not** a consolation/toilet-bowl game — classified by the
-    shared bracket connectivity split (``postseason_classification``), not the
-    unpopulated ``is_consolation`` source column.
+    shared bracket connectivity split (``postseason_classification``), so every
+    consumer agrees on the tiers (upstream's ``is_consolation`` column is not read).
 
     ``derivable_season_ids`` are the seasons where ``made_playoffs`` can be stated
     honestly — i.e. the playoff flag selects a **proper subset** of the league
