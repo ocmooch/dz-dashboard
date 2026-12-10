@@ -196,6 +196,10 @@ def test_league_stories_use_unique_matchups_and_gap_cards(session: Session) -> N
     assert by_id["biggest-blowout"]["metric_value"] == 70.0
     assert by_id["biggest-blowout"]["primary_team"]["owner_name"] == "Maverick"
     assert by_id["close-loss-magnet"]["metric_value"] == 1
+    # Counts print as whole numbers, points with decimals (L1).
+    assert by_id["close-loss-magnet"]["metric_unit"] == "count"
+    assert by_id["team-name-hall"]["metric_unit"] == "count"
+    assert by_id["biggest-blowout"]["metric_unit"] == "points"
     assert by_id["worst-beat"]["available"] is True
     assert by_id["worst-beat"]["metric_value"] == 110.0
     assert by_id["worst-beat"]["primary_team"]["owner_name"] == "Maverick"

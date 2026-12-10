@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { initials, num, ordinal, pct, record } from "./format";
+import { count, initials, num, ordinal, pct, record } from "./format";
 
 describe("record", () => {
   it("renders W-L when there are no ties", () => {
@@ -34,6 +34,25 @@ describe("num", () => {
   it("renders an em dash for null/undefined — never a fake 0", () => {
     expect(num(null)).toBe("—");
     expect(num(undefined)).toBe("—");
+  });
+});
+
+describe("num sign", () => {
+  it("never prints negative zero", () => {
+    expect(num(-0)).toBe("0.00");
+    expect(num(-0.001)).toBe("0.00");
+    expect(num(-0.4, 0)).toBe("0");
+    expect(num(-0.25)).toBe("-0.25");
+  });
+});
+
+describe("count", () => {
+  it("prints whole numbers without decimals and fractions with them", () => {
+    expect(count(18)).toBe("18");
+    expect(count(7)).toBe("7");
+    expect(count(6.364)).toBe("6.36");
+    expect(count(3.0000001)).toBe("3");
+    expect(count(null)).toBe("—");
   });
 });
 

@@ -342,8 +342,12 @@ export function PlayoffsPage() {
           {power.data && power.data.rows.length > 0 && (
             <Card>
               <CardHeader
-                eyebrow="who entered the bracket strongest · all-play adjusted"
-                title="Power at playoff entry"
+                eyebrow={
+                  current?.status === "in_progress"
+                    ? "who is heading into the bracket strongest so far · all-play adjusted"
+                    : "who entered the bracket strongest · all-play adjusted"
+                }
+                title={current?.status === "in_progress" ? "Power so far" : "Power at playoff entry"}
                 action={
                   <Link
                     to="/standings?lens=power"

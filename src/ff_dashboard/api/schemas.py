@@ -760,6 +760,8 @@ class StoryCard(BaseModel):
     matchup_id: int | None = None
     metric_label: str
     metric_value: float | int | None = None
+    # "points" prints with decimals; "count" (games, names) prints as a whole number.
+    metric_unit: Literal["points", "count"] | None = None
     primary_team: TeamRef | None = None
     secondary_team: TeamRef | None = None
     primary_owner: OwnerRef | None = None

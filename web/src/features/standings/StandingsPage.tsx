@@ -25,7 +25,7 @@ import { PowerTable } from "@/features/power/PowerTable";
 import { usePower, usePowerTimeline } from "@/features/power/usePower";
 import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema.d.ts";
-import { num, ordinal, pct, teamAvatarUrl } from "@/lib/format";
+import { count, num, ordinal, pct, teamAvatarUrl } from "@/lib/format";
 import { officialPotentialText, potentialPointsNote } from "@/lib/platform";
 import { qk } from "@/lib/queryKeys";
 import { toRankFlow } from "@/lib/rankflow";
@@ -101,15 +101,14 @@ function LuckCallout({ kind, team }: { kind: "robbed" | "blessed"; team: Standin
         {team.team_name ?? team.owner_name}
       </div>
       <p className="mt-1 text-[var(--fs-sm)] text-muted">
-        Won {num(team.actual_wins, 2)}, {robbed ? "should have won" : "on just"} {num(team.expected_wins, 2)}{" "}
-        —{" "}
+        Won {count(team.actual_wins)}, {robbed ? "should have won" : "on just"} {count(team.expected_wins)} —{" "}
         {robbed ? (
           <>
-            the schedule cost them <span className="num text-loss">{num(gap, 2)}</span> {wins}.
+            the schedule cost them <span className="num text-loss">{count(gap)}</span> {wins}.
           </>
         ) : (
           <>
-            the schedule gifted them <span className="num text-win">{num(gap, 2)}</span> {wins}.
+            the schedule gifted them <span className="num text-win">{count(gap)}</span> {wins}.
           </>
         )}
       </p>
@@ -536,7 +535,11 @@ export function StandingsPage() {
               {timeline.isLoading && <Skeleton className="h-[280px] w-full" />}
               {flow && flow.data.length > 0 ? (
                 <RankFlow
-                  title="Standings by week (rank 1 on top · gold = champion · red = Sacko)"
+                  title={
+                    current?.status === "in_progress"
+                      ? "Standings by week (rank 1 on top)"
+                      : "Standings by week (rank 1 on top · gold = champion · red = Sacko)"
+                  }
                   data={flow.data}
                   series={flow.series}
                   xKey="week"

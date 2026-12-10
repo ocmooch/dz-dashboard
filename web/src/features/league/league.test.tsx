@@ -143,6 +143,7 @@ const STORIES = {
       matchup_id: 99,
       metric_label: "Margin",
       metric_value: 70,
+      metric_unit: "points",
       primary_team: { team_id: 1, team_name: "Maverick 2016", owner_id: 1, owner_name: "Maverick" },
       secondary_team: { team_id: 2, team_name: "Iceman 2016", owner_id: 2, owner_name: "Iceman" },
       caveat: null,
@@ -153,6 +154,7 @@ const STORIES = {
       available: true,
       metric_label: "Repeated names",
       metric_value: 1,
+      metric_unit: "count",
       items: [{ team_name: "Dynasty Crew", seasons: 2 }],
       caveat: "Counts season-scoped team names, not durable manager identity.",
     },
@@ -332,6 +334,8 @@ describe("StoriesPage", () => {
     renderWithProviders(<StoriesPage />, ["/stories"]);
     expect(await screen.findByText("Biggest blowout")).toBeInTheDocument();
     expect(screen.getByText("70.00")).toBeInTheDocument();
+    // A count prints as a whole number, not "1.00".
+    expect(screen.queryByText("1.00")).not.toBeInTheDocument();
     expect(screen.getByText("Dynasty Crew")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Box score" })).toHaveAttribute("href", "/matchups/99");
   });
