@@ -39,9 +39,6 @@ if TYPE_CHECKING:
 #: ``not_used`` do not).
 SHOWABLE_STATES = frozenset({"available", "partial", "derived"})
 
-#: Transaction types that move a player on or off a roster.
-MOVE_TYPES = frozenset({"free_agent_add", "waiver_add", "drop", "trade"})
-
 #: Sleeper's lost waiver claim; legacy rows carry ``status`` NULL.
 FAILED_STATUS = "failed"
 
@@ -183,17 +180,6 @@ def scoring_era_count(eras: dict[int, dict[str, Any] | None]) -> int:
 
 def is_failed_claim(txn: Any) -> bool:
     return getattr(txn, "status", None) == FAILED_STATUS
-
-
-def is_move(txn: Any) -> bool:
-    """A roster move: add / drop / waiver / trade that happened and names a player.
-
-    Not a move: lineup and setting logs, draft picks, a failed claim, a player-less pick/FAAB leg."""
-    return (
-        getattr(txn, "transaction_type", None) in MOVE_TYPES
-        and not is_failed_claim(txn)
-        and getattr(txn, "player_id", None) is not None
-    )
 
 
 def pct_of_budget(spend: float | None, budget: float | None) -> float | None:

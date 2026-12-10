@@ -11,6 +11,7 @@ Legacy (NFL.com) seasons record winning bids only, so their failed bids are a ca
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any, cast
 
@@ -51,6 +52,69 @@ def season_budget(season: Season) -> float:
     settings = (season.settings_snapshot or {}).get("settings") or {}
     budget = settings.get("waiver_budget")
     return float(budget) if isinstance(budget, (int, float)) and budget > 0 else FAAB_BASE_BUDGET
+
+
+_BUDGET_ADJUST_RE = re.compile(
+    r"changed (?P<team>.+?) Waiver Budget from '(?P<before>\d+(?:\.\d+)?)' "
+    r"to '(?P<after>\d+(?:\.\d+)?)'"
+)
+
+
+def _norm_name(value: str) -> str:
+    """Whitespace-collapsed, case-folded name for matching budget-event teams."""
+    return " ".join(value.split()).casefold()
+
+
+def budget_credits_by_team(session: Session, season_id: int) -> dict[str, dict[int, float]]:
+    """Mid-season FAAB budget credits for every team in the season, keyed by normalized name.
+
+    Each per-team budget ``setting_change`` is parsed for its name + before/after
+    values; the credit is ``after - before`` applied at the event's effective
+    week (preseason folds into week 1). Reproduces e.g. Team 083's 2022
+    +$37 refund. Keys are whitespace/case-normalized team names (``_norm_name``),
+    matched against the season-correct team name.
+    """
+    credits: dict[str, dict[int, float]] = defaultdict(lambda: defaultdict(float))
+    rows = (
+        session.execute(
+            select(Transaction)
+            .where(Transaction.season_id == season_id)
+            .where(Transaction.transaction_type == "setting_change")
+        )
+        .scalars()
+        .all()
+    )
+    for txn in rows:
+        extra = txn.extra_data
+        desc = extra.get("description") if isinstance(extra, dict) else None
+        if not desc:
+            continue
+        m = _BUDGET_ADJUST_RE.search(desc)
+        if m is None:
+            continue
+        delta = float(m.group("after")) - float(m.group("before"))
+        week = txn.effective_week if txn.effective_week and txn.effective_week >= 1 else 1
+        credits[_norm_name(m.group("team"))][week] += delta
+    return credits
+
+
+def budget_credits_for_team(
+    session: Session, season_id: int, team_name: str | None
+) -> dict[int, float]:
+    """Mid-season FAAB budget credits attributed to ``team_name`` (see :func:`budget_credits_by_team`)."""
+    if not team_name:
+        return defaultdict(float)
+    return budget_credits_by_team(session, season_id).get(_norm_name(team_name), defaultdict(float))
+
+
+def _team_budget(
+    base: float, credits: dict[str, dict[int, float]], refs: _Refs, team_id: int
+) -> float:
+    """A team's season budget: the base plus its mid-season credits (matches the team budget card)."""
+    name = (refs.team(team_id) or {}).get("team_name")
+    if not name:
+        return base
+    return base + sum(credits.get(_norm_name(name), {}).values())
 
 
 def _tid(txn: Transaction) -> int:
@@ -177,6 +241,7 @@ def season_faab_market(session: Session, season_id: int) -> dict[str, Any] | Non
 
     budget = season_budget(season)
     refs = _Refs(session, season)
+    credits = budget_credits_by_team(session, season_id)
     spent: dict[int, float] = defaultdict(float)
     wins: dict[int, int] = defaultdict(int)
     largest: dict[int, float] = {}
@@ -197,7 +262,9 @@ def season_faab_market(session: Session, season_id: int) -> dict[str, Any] | Non
         {
             "team": refs.team(tid),
             "spent": round(spent.get(tid, 0.0), 2),
-            "pct_of_budget": pct_of_budget(spent.get(tid, 0.0), budget),
+            "pct_of_budget": pct_of_budget(
+                spent.get(tid, 0.0), _team_budget(budget, credits, refs, tid)
+            ),
             "winning_bids": wins.get(tid, 0),
             # Lost bids are only known where the platform records them; else a gap, never 0.
             "failed_bids": losses.get(tid, 0) if failed_available else None,

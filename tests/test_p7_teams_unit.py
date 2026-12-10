@@ -12,11 +12,10 @@ from typing import TYPE_CHECKING
 from ff_pipeline.repository.models import TeamRoster
 from sqlalchemy import func, select
 
+from ff_dashboard.analytics.faab_market import _BUDGET_ADJUST_RE, _norm_name
 from ff_dashboard.analytics.teams import (
-    _BUDGET_ADJUST_RE,
     _faab_bid,
     _faab_budget_weeks,
-    _norm_name,
     team_faab_budget,
     team_overview,
     team_roster,

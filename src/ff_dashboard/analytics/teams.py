@@ -19,7 +19,6 @@ Phase 1 facts:
 
 from __future__ import annotations
 
-import re
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
@@ -40,6 +39,7 @@ from ff_dashboard.analytics.bracket import postseason_classification
 from ff_dashboard.analytics.common import owner_name_map, require_league
 from ff_dashboard.analytics.coverage import seasons_scored
 from ff_dashboard.analytics.faab_market import FAAB_BASE_BUDGET
+from ff_dashboard.analytics.faab_market import budget_credits_for_team as _budget_credits_for_team
 from ff_dashboard.analytics.faab_market import faab_bid as _faab_bid
 from ff_dashboard.analytics.game_state import game_result, is_idle, is_pending, slot_note
 from ff_dashboard.analytics.historical_team_names import period_team_name
@@ -535,22 +535,12 @@ def _trade_assets(t: Any) -> dict[str, Any] | None:
 # has held since; it is the base every team starts each FAAB season with.
 _FAAB_BASE_BUDGET = FAAB_BASE_BUDGET
 
+
 # A per-team mid-season budget adjustment, e.g.
 #   "Owner 05 changed Team 083 Waiver Budget from '39' to '76'"
 # These setting_change rows carry team_id=NULL, so the only link to the affected
 # team is its name in the description. The league-wide default
 # ("changed Waiver Budget to '100'") has no from/to pair and is *not* matched.
-_BUDGET_ADJUST_RE = re.compile(
-    r"changed (?P<team>.+?) Waiver Budget from '(?P<before>\d+(?:\.\d+)?)' "
-    r"to '(?P<after>\d+(?:\.\d+)?)'"
-)
-
-
-def _norm_name(value: str) -> str:
-    """Whitespace-collapsed, case-folded name for matching budget-event teams."""
-    return " ".join(value.split()).casefold()
-
-
 def _credit_note(credit: float) -> str:
     """Human note for a mid-season budget adjustment, e.g. ``"Budget adjusted +$37"``."""
     sign = "+" if credit > 0 else "-"
@@ -594,44 +584,6 @@ def _faab_budget_weeks(
     total_spent = round(cum_spent, 2)
     final_remaining = round(base + cum_credit - cum_spent, 2)
     return weeks, total_spent, final_remaining
-
-
-def _budget_credits_for_team(
-    session: Session, season_id: int, team_name: str | None
-) -> dict[int, float]:
-    """Mid-season FAAB budget credits attributed to ``team_name`` for the season.
-
-    Each per-team budget ``setting_change`` is parsed for its name + before/after
-    values; the credit is ``after - before`` applied at the event's effective
-    week (preseason folds into week 1). Reproduces e.g. Team 083's 2022
-    +$37 refund. Name match is whitespace/case-insensitive against the season-
-    correct team name.
-    """
-    credits: dict[int, float] = defaultdict(float)
-    if not team_name:
-        return credits
-    target = _norm_name(team_name)
-    rows = (
-        session.execute(
-            select(Transaction)
-            .where(Transaction.season_id == season_id)
-            .where(Transaction.transaction_type == "setting_change")
-        )
-        .scalars()
-        .all()
-    )
-    for txn in rows:
-        extra = txn.extra_data
-        desc = extra.get("description") if isinstance(extra, dict) else None
-        if not desc:
-            continue
-        m = _BUDGET_ADJUST_RE.search(desc)
-        if m is None or _norm_name(m.group("team")) != target:
-            continue
-        delta = float(m.group("after")) - float(m.group("before"))
-        week = txn.effective_week if txn.effective_week and txn.effective_week >= 1 else 1
-        credits[week] += delta
-    return credits
 
 
 def team_faab_budget(session: Session, team_id: int) -> dict[str, Any] | None:
