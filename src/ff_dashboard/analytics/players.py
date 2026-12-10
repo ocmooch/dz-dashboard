@@ -20,6 +20,7 @@ from ff_dashboard.analytics.common import owner_name_map, require_league
 from ff_dashboard.analytics.coverage import seasons_scored
 from ff_dashboard.analytics.historical_team_names import period_team_name
 from ff_dashboard.analytics.matchups import _identity_cluster_members, classify_zero
+from ff_dashboard.analytics.platform import week_state
 from ff_dashboard.analytics.scoring import authoritative_week_points, official_points_from_extra
 
 if TYPE_CHECKING:
@@ -95,6 +96,14 @@ def player_scoring(session: Session, player_id: int, season_year: int) -> dict[s
             "weeks": [],
         }
 
+    # A Sleeper week still in progress carries live (often 0) platform points: never a result.
+    # Legacy seasons have no pending weeks, so their output is unchanged.
+    pending: set[int] = set()
+    for season_id in session.execute(
+        select(Season.season_id).where(Season.year == season_year)
+    ).scalars():
+        pending.update(week_state(session, int(season_id))["pending_weeks"])
+
     member_ids = _identity_cluster_members(session, [player_id])[player_id]
     scored_rows = session.execute(
         select(
@@ -111,6 +120,8 @@ def player_scoring(session: Session, player_id: int, season_year: int) -> dict[s
     breakdown_by_week: dict[int, dict[str, Any]] = {}
     for pid, w, pts, breakdown in scored_rows:
         week = int(w)
+        if week in pending:
+            continue
         if week in scored_points_by_week and int(pid) != player_id:
             continue
         scored_points_by_week[week] = float(pts) if pts is not None else None
@@ -134,6 +145,8 @@ def player_scoring(session: Session, player_id: int, season_year: int) -> dict[s
         if value is None:
             continue
         week_num = int(week)
+        if week_num in pending:
+            continue
         opponent = extra.get("opponent")
         roster_points_by_week[week_num] = value
         opponent_by_week[week_num] = opponent if isinstance(opponent, str) else None
