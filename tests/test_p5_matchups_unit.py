@@ -398,6 +398,22 @@ def test_box_lineup_slot_change_is_not_data_drift() -> None:
     assert _roster_data_context_from_transactions(txns, team_id=10, week=1) is None
 
 
+def test_box_reserve_slot_gets_no_projection(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Review L4: an IR/RES player can't score for the team, so a forecast (and a
+    # negative "vs projection") misleads. Give every player a forecast; only the
+    # reserve-slot row drops it.
+    from ff_dashboard.analytics import matchups
+
+    monkeypatch.setattr(matchups, "_pick_projection", lambda *_: (10.0, "fixture"))
+    lineup = _ice_box(session)["lineup"]
+    ir = next(p for p in lineup if p["player_name"] == "Ice IR Guy")
+    assert (ir["projection"], ir["projection_source"], ir["projection_delta"]) == (None, None, None)
+    starter = next(p for p in lineup if p["is_starter"])
+    assert starter["projection"] == 10.0
+
+
 def test_reserve_slot_with_points_is_never_labeled_injured() -> None:
     # A reserve-slot player credited with points clearly played and scored; an
     # injury-report row for that week must not turn the badge into "INJ" — that

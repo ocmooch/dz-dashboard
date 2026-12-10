@@ -18,7 +18,7 @@ import { BarCompare, ScatterQuadrant } from "@/charts";
 import type { QuadrantPoint } from "@/charts";
 import { PickLedgerCard } from "@/features/draft/PickLedger";
 import { api } from "@/lib/api/client";
-import { num } from "@/lib/format";
+import { num, shortPlayerName } from "@/lib/format";
 import { draftTypeLabel } from "@/lib/platform";
 import { qk } from "@/lib/queryKeys";
 
@@ -523,7 +523,7 @@ export function DraftPage() {
       return (metricOf(b) ?? Number.NEGATIVE_INFINITY) - (metricOf(a) ?? Number.NEGATIVE_INFINITY);
     })
     .map((p) => ({
-      label: `#${p.overall} ${(p.player_name ?? "").split(" ").slice(-1)[0]}`,
+      label: `#${p.overall} ${shortPlayerName(p.player_name, p.position, { initial: false })}`,
       metric: metricOf(p) as number,
       __note: `${p.player_name ?? "Unknown"} · ${p.position ?? "—"} · ${p.team_name ?? p.owner_name ?? "—"} · raw value ${num(p.value)}`,
     }));
@@ -552,7 +552,7 @@ export function DraftPage() {
           x,
           y,
           ...quadrantStory(x, y),
-          label: `#${p.overall} ${(p.player_name ?? "").split(" ").slice(-1)[0]}`,
+          label: `#${p.overall} ${shortPlayerName(p.player_name, p.position, { initial: false })}`,
           note: `${p.position ?? "—"} · ${p.team_name ?? p.owner_name ?? "—"}`,
         };
       });

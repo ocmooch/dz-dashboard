@@ -106,12 +106,6 @@ const pairTo = (a: OwnerRef, b: OwnerRef) => `/rivalries/${a.owner_id}/vs/${b.ow
 const isDeparted = (o?: OwnerRef) => o?.is_active === false;
 const pairDeparted = (a: OwnerRef, b: OwnerRef) => isDeparted(a) || isDeparted(b);
 
-// A faint "former" chip, used wherever a departed manager appears in a ranking so
-// the deprioritization is legible rather than mysterious.
-function FormerTag() {
-  return <span className="dz-pill ml-2 text-[var(--fs-xs)] text-faint">former</span>;
-}
-
 function When({ year, week }: { year?: number | null; week?: number | null }) {
   if (!year) return <span className="text-faint">—</span>;
   return (
@@ -357,13 +351,12 @@ function StreaksBand({ band }: { band: RivalryInsightsData["streaks"] }) {
                 <li key={`${s.owner.owner_id}-${s.opponent.owner_id}`}>
                   <Link
                     to={pairTo(s.owner, s.opponent)}
-                    className={`dz-pill hover:text-accent ${isDeparted(s.owner) ? "opacity-60" : ""}`}
+                    className="dz-pill hover:text-accent"
                     title={`${name(s.owner)} has won the last ${s.length} vs ${name(s.opponent)} — ${name(s.opponent)} has dropped ${s.length} straight`}
                   >
                     <span className="font-semibold">{name(s.owner)}</span>
                     <span className="text-faint"> W{s.length} </span>
                     <span className="text-muted">vs {name(s.opponent)}</span>
-                    {isDeparted(s.owner) && <FormerTag />}
                   </Link>
                 </li>
               ))}

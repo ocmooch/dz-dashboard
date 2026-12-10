@@ -17,9 +17,9 @@ official points and fall back to ``total_points`` — the same coalesce the box
 score, player weekly and records book already use (see
 :mod:`ff_dashboard.analytics.records`). This module centralises that expression
 and the league-relevance ("rostered-ever") filter so the surfaces cannot quietly
-diverge again. See ``docs/plans/bonus-scoring-fidelity.md``. The expressions are aliases
+diverge again. See ``docs/archive/bonus-scoring-fidelity.md``. The expressions are aliases
 over the upstream source-neutral helpers (``ff_pipeline.repository.queries``; Sleeper D2,
-``docs/plans/sleeper-d2-source-neutral-points.md``): nothing here reads a platform's key
+``docs/archive/sleeper-d2-source-neutral-points.md``): nothing here reads a platform's key
 directly except the one dict-side mirror, :func:`official_points_from_extra`.
 
 **Why the coalesce is not yet a no-op.** It retires once the reconstruction matches

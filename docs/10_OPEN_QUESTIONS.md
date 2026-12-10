@@ -124,21 +124,22 @@ unless first-paint round-trips become a concern (then re-introduce a composite).
 suite (`npx playwright test`) rather than journeys only. P11's original visual-regression gate is
 closed for the supported CI platform.
 
-### N5. Upstream data work is partially retired, not fully closed
+### N5. Upstream data work is mostly retired (F-25 remains)
 
 The dashboard fix-passes are merged. **Closed since:** F-54 (season-correct player NFL team, PR #51);
 the **Data Integrity & Coverage program** (cross-source identity links + identity-aware ingest +
 `/v1/meta/coverage` — dashboard #77, upstream crosswalk); and **FAAB capture** (2021–2025
 `extra_data.faab_bid` landed upstream and is surfaced as bid pills + a weekly remaining-budget view,
-#90–#93). Several UP items remain outside this repo: ownership-succession history (F-06, ⊘ blocked on
-a source), residual player-identity metadata cleanup (F-25 D1/D2/D3/D4), pre-2016 reconstructed-
-scoring validation (F-27), playoff/consolation metadata (F-49), and consuming the **exact**
-transaction dates/types as a richer tier beyond the derived roster-diff log (F-37 remainder).
+#90–#93). **Closed later (re-verified 2026-12-10):** F-06 (fixed at the source by the upstream regen),
+F-27 (validated by the bonus-scoring fidelity work, #99), F-37 (exact transaction types/dates consumed),
+F-49 (dashboard bracket classifier + upstream `is_consolation`). Still outside this repo: residual
+player-identity metadata cleanup (F-25 D1/D2/D3/D4) — see `docs/ACTIVE_WORK.md` §2.
 
 New-session note: these are primarily `../danger-zone` tasks. For F-25, start from
 `docs/handoffs/players-audit-danger-zone.md` but use the status-update counts, not the original
 counts. For F-27, sanity-check reconstructed 2010-2015 scores against source NFL.com/team totals
 before calling them final. For F-49, prefer fixing source flags over adding dashboard inference.
+*(F-27 and F-49 notes are historical; both are closed.)*
 
 ### N6. Conferences feature was silently dead at runtime — RESOLVED (PR #82)
 

@@ -17,7 +17,7 @@ import {
 } from "@/design-system";
 import { MatchupFlags } from "@/features/matchups/MatchupFlags";
 import { api } from "@/lib/api/client";
-import { num, pct } from "@/lib/format";
+import { num, pct, shortPlayerName } from "@/lib/format";
 import { commissionerOverrideNote, officialPointsNote, slotNoteText } from "@/lib/platform";
 import { qk } from "@/lib/queryKeys";
 
@@ -46,6 +46,16 @@ function isIR(slot: string | null | undefined): boolean {
  *  badge for a player held in reserve without one. */
 const RESERVE_FLAGS = new Set(["IR", "PUP", "SUS", "NA", "DNR", "COV", "O", "D", "Q"]);
 const IR_HOLD_LABEL = "IR HOLD";
+
+/** Names the `*` rows the week's Sleeper status snapshot lists as IR; "" when there is no snapshot. */
+function irSnapshotText(teams: (BoxTeam | null | undefined)[]): string {
+  const lists = teams.map((t) => t?.bench_or_reserve_ir).filter((l): l is string[] => l != null);
+  if (lists.length === 0) return "";
+  const names = lists.flat();
+  return names.length
+    ? ` The week's Sleeper status snapshot lists ${names.join(", ")} as IR.`
+    : " The week's Sleeper status snapshot lists none of them as IR.";
+}
 
 function contextTone(label: string | null | undefined): string {
   if (label === "DATA") return "border-[color:var(--loss)] text-loss";
@@ -88,12 +98,6 @@ function ContextBadge({ p }: { p: BoxPlayer }) {
   );
 }
 
-function shortName(name: string | null | undefined): string {
-  if (!name) return "—";
-  const parts = name.trim().split(/\s+/);
-  return parts.length > 1 ? `${parts[0][0]}. ${parts[parts.length - 1]}` : name;
-}
-
 /** Shape the already-computed per-player breakdowns into stacked-bar rows.
  *  Pure presentation — no metric is computed here, only rearranged. */
 function breakdownChart(starters: BoxPlayer[]): { rows: ChartRow[]; series: SeriesDef[] } {
@@ -103,7 +107,7 @@ function breakdownChart(starters: BoxPlayer[]): { rows: ChartRow[]; series: Seri
   }
   const series: SeriesDef[] = [...keys].map((key) => ({ key, label: key }));
   const rows: ChartRow[] = starters.map((p) => {
-    const row: ChartRow = { player: shortName(p.player_name) };
+    const row: ChartRow = { player: shortPlayerName(p.player_name, p.position) };
     for (const key of keys) {
       const v = (p.breakdown as Record<string, unknown>)?.[key];
       row[key] = typeof v === "number" ? v : 0;
@@ -442,7 +446,7 @@ export function BoxScorePage() {
         <ProvenanceNote>
           {officialPointsNote(data.official_points_source)}
           {[data.home, data.away].some((t) => t?.lineup.some((p) => p.slot_note)) &&
-            ` * ${slotNoteText("bench_or_reserve")}`}
+            ` * ${slotNoteText("bench_or_reserve")}${irSnapshotText([data.home, data.away])}`}
         </ProvenanceNote>
       )}
     </div>

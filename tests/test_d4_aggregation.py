@@ -1,5 +1,5 @@
 """Sleeper D4: cross-era aggregation rules (``docs/sleeper/01`` §5, plan
-``docs/plans/sleeper-d4-cross-era-aggregation.md``).
+``docs/archive/sleeper-d4-cross-era-aggregation.md``).
 
 Unit tests per rule, then the BFF on the mixed-era fixture (2015-2018 NFL.com + 2026 Sleeper, weeks
 1-8 final, week 9 unfinished). Variants are test-only writes to temp copies; ``src/`` stays
@@ -10,10 +10,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -136,29 +134,6 @@ def _three_eras(con: sqlite3.Connection) -> None:
 
 
 # ── unit: one per `01` §5 rule ──────────────────────────────────────────────
-
-
-def _txn(**kw: Any) -> SimpleNamespace:
-    base = {"transaction_type": "free_agent_add", "status": None, "player_id": 7}
-    return SimpleNamespace(**{**base, **kw})
-
-
-@pytest.mark.parametrize(
-    ("txn", "expected"),
-    [
-        (_txn(), True),
-        (_txn(transaction_type="drop"), True),
-        (_txn(transaction_type="trade"), True),
-        (_txn(transaction_type="waiver_add"), True),  # Sleeper waiver claim that won
-        (_txn(transaction_type="lineup_change"), False),
-        (_txn(transaction_type="setting_change", player_id=None), False),
-        (_txn(transaction_type="draft"), False),
-        (_txn(transaction_type="waiver_add", status="failed"), False),
-        (_txn(transaction_type="trade", player_id=None), False),  # pick/FAAB leg
-    ],
-)
-def test_is_move(txn: SimpleNamespace, expected: bool) -> None:
-    assert agg.is_move(txn) is expected
 
 
 def test_pct_of_budget_never_invents_zero() -> None:

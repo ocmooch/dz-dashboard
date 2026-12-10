@@ -1,6 +1,6 @@
 """Playoff race: seeds, clinch/elimination status and "what needs to break your way".
 
-Pure ``rows → metrics`` (no Session). Plan: ``docs/plans/sleeper-m3-playoff-race.md`` §2.
+Pure ``rows → metrics`` (no Session). Plan: ``docs/archive/sleeper-m3-playoff-race.md`` §2.
 
 Seeding rule (Sleeper default, ``playoff_seed_type = 0``; verified against the captured
 bracket and the app's Playoff Scenarios view): win percentage (ties count half), then

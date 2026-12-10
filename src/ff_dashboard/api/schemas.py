@@ -526,7 +526,7 @@ class BracketTeam(BaseModel):
     # True on the toilet-bowl loser — the season's Sacko (💩).
     is_sacko: bool = False
     conference_name: str | None = None
-    # Playoff seed from the standings (official Sleeper brackets only; None = not seeded).
+    # Playoff seed from the standings, only when it fits the bracket (None = not seeded).
     seed: int | None = None
 
 
@@ -608,6 +608,9 @@ class ConferenceTeam(BaseModel):
     division_wins: int
     division_losses: int
     division_ties: int
+    # Same figures as the standings rows: computed headline, platform cross-check (A8).
+    potential_points: float | None = None
+    potential_points_official: float | None = None
 
 
 class ConferenceSection(BaseModel):
@@ -1575,6 +1578,9 @@ class BoxTeam(BaseModel):
     # favor of the single ``roster_reconstructed_note`` caveat.
     roster_reconstructed: bool = False
     roster_reconstructed_note: str | None = None
+    # Of the ``slot_note`` rows, those whom the week's Sleeper status snapshot lists as IR.
+    # None = no flagged rows or no snapshot for them (the generic hint stands); [] = none IR.
+    bench_or_reserve_ir: list[str] | None = None
     lineup: list[BoxPlayer]
 
 

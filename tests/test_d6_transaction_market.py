@@ -121,6 +121,41 @@ def test_spend_counts_winning_bids_only(mixed_era_db_path: Path):
         )
 
 
+def test_mid_season_credit_raises_that_teams_budget(fixture_db_path: Path, tmp_path: Path):
+    # A per-team budget refund (setting_change) enlarges that team's % denominator only,
+    # matching the team budget card: base + the team's mid-season credits.
+    import shutil
+
+    sid = KNOWN["season_id"][2017]
+    db = tmp_path / "credit.db"
+    shutil.copy(fixture_db_path, db)
+    for s in _session(db):
+        before = season_faab_market(s, sid)
+    assert before is not None
+    spender = next(t for t in before["teams"] if t["spent"] > 0)
+    other = next(t for t in before["teams"] if t["team"]["team_id"] != spender["team"]["team_id"])
+    name = spender["team"]["team_name"]
+    c = sqlite3.connect(db)
+    try:
+        c.execute(
+            "INSERT INTO transactions (season_id, transaction_type, effective_week, extra_data) "
+            "VALUES (?, 'setting_change', 5, json(?))",
+            (
+                sid,
+                f"{{\"description\": \"Owner 01 changed {name} Waiver Budget from '40' to '65'\"}}",
+            ),
+        )
+        c.commit()
+    finally:
+        c.close()
+    for s in _session(db):
+        after = season_faab_market(s, sid)
+    assert after is not None
+    by_id = {t["team"]["team_id"]: t for t in after["teams"]}
+    assert by_id[spender["team"]["team_id"]]["pct_of_budget"] == round(spender["spent"] / 125.0, 4)
+    assert by_id[other["team"]["team_id"]]["pct_of_budget"] == other["pct_of_budget"]
+
+
 def test_lost_bid_reason_copy():
     # The team's own higher bid won the player: say so, not "won by <this team>".
     assert (

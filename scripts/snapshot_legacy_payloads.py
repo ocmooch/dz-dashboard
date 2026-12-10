@@ -8,7 +8,7 @@
 
 The golden DB and JSON live under ``data/golden/`` (gitignored: they hold real names). Only
 ``tests/golden/live_manifest.json`` (request list, hashes, volatile paths; ids, no names) is
-committed. Plan: ``docs/plans/sleeper-d0-golden-snapshots.md``.
+committed. Plan: ``docs/archive/sleeper-d0-golden-snapshots.md``.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { count, initials, num, ordinal, pct, record } from "./format";
+import { count, initials, num, ordinal, pct, record, shortPlayerName } from "./format";
 
 describe("record", () => {
   it("renders W-L when there are no ties", () => {
@@ -107,5 +107,24 @@ describe("initials", () => {
     expect(initials("")).toBe("··");
     expect(initials(null)).toBe("··");
     expect(initials(undefined)).toBe("··");
+  });
+});
+
+describe("shortPlayerName", () => {
+  it("abbreviates the first name", () => {
+    expect(shortPlayerName("Bijan Robinson", "RB")).toBe("B. Robinson");
+  });
+  it("skips a name suffix", () => {
+    expect(shortPlayerName("Marvin Harrison Jr.", "WR")).toBe("M. Harrison");
+    expect(shortPlayerName("Michael Pittman Jr.", "WR", { initial: false })).toBe("Pittman");
+    expect(shortPlayerName("Kenneth Walker III", "RB")).toBe("K. Walker");
+  });
+  it("names a team defense by its nickname", () => {
+    expect(shortPlayerName("Denver Broncos", "DST")).toBe("Broncos");
+    expect(shortPlayerName("Minnesota Vikings", "DEF")).toBe("Vikings");
+  });
+  it("handles single and missing names", () => {
+    expect(shortPlayerName("Nene")).toBe("Nene");
+    expect(shortPlayerName(null)).toBe("—");
   });
 });

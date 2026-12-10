@@ -285,7 +285,7 @@ def player_insights(session: Session, player_id: int) -> dict[str, Any] | None:
     # score and weekly view show — by LEFT JOINing the player's roster row for
     # each scored week. Player-side, so a week the player was not rostered still
     # counts as their credit, falling back to the reconstruction. See
-    # analytics/scoring.py and docs/plans/bonus-scoring-fidelity.md.
+    # analytics/scoring.py and docs/archive/bonus-scoring-fidelity.md.
     week_points = authoritative_week_points()
     roster_for_week = (
         (TeamRoster.player_id == PlayerStatsScored.player_id)

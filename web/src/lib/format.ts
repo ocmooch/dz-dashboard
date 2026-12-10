@@ -40,6 +40,27 @@ export function initials(name: string | null | undefined): string {
   return (parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "");
 }
 
+const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
+const DEFENSE_POSITIONS = new Set(["DEF", "DST", "D/ST"]);
+
+/** A player's name for a tight chart label: "B. Robinson", or the surname alone
+ *  with `initial: false`. Suffixes are skipped ("M. Harrison", not "M. Jr."), and a
+ *  team defense reads as its nickname ("Broncos", not "D. Broncos"). */
+export function shortPlayerName(
+  name: string | null | undefined,
+  position?: string | null,
+  { initial = true }: { initial?: boolean } = {},
+): string {
+  if (!name) return "—";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return name.trim();
+  const last = parts[parts.length - 1];
+  if (position && DEFENSE_POSITIONS.has(position.toUpperCase())) return last;
+  const words = NAME_SUFFIXES.has(last.replace(/\./g, "").toLowerCase()) ? parts.slice(0, -1) : parts;
+  const surname = words[words.length - 1];
+  return initial && words.length > 1 ? `${words[0][0]}. ${surname}` : surname;
+}
+
 /** URL for a team's season logo, streamed by the BFF from Phase 1's asset
  *  store. `<Chip avatarUrl=…>` renders it and falls back to the name monogram
  *  on a missing avatar / 404 (Q11). Returns undefined when there's no team id. */

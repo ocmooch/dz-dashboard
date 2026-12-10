@@ -7,6 +7,10 @@ captures of 27 SPA pages. Team references use `team_id` (public repo, no league 
 
 Question this answers: *does the site meet the accuracy and quality league members expect when they
 review league history and the current season?*
+> **Status 2026-12-10: all items addressed.** H1–H3 #159–#161; M1, M2, M4 (note), M5, M6, L1, L3, L5
+> #162; M3 #164; L2, L4, L7, L8 #167; L6 with H3; L9 left as-is by decision. Open: the M4 swap to
+> Sleeper's own `ppts` (your call, `docs/ACTIVE_WORK.md` §4). The housekeeping handoff below is gone.
+
 **Mostly yes.** The data layer is sound and verified. The problems are in how a few views read
 or present it. Three high-priority items are visible to every member this week.
 

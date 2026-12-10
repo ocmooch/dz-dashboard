@@ -75,7 +75,12 @@ from ff_dashboard.analytics.roster_snapshots import (
 )
 from ff_dashboard.analytics.scoring import official_points_from_extra
 from ff_dashboard.analytics.season_schedule import season_schedule
-from ff_dashboard.analytics.status_timeline import badge_fields, for_player, week_status
+from ff_dashboard.analytics.status_timeline import (
+    badge_fields,
+    for_player,
+    week_status,
+    without_bye_snapshot_status,
+)
 
 if TYPE_CHECKING:
     from ff_pipeline.repository.models import Season
@@ -919,6 +924,7 @@ def _team_box(
     statuses = week_status(session, season, week, player_ids, cluster_members)
 
     lineup: list[dict[str, Any]] = []
+    flagged: list[tuple[str | None, str | None, bool]] = []  # slot_note rows (A7)
     starter_points = 0.0
     bench_points = 0.0
     beat_projection_by: float | None = None
@@ -989,6 +995,10 @@ def _team_box(
         projection, projection_source = _pick_projection(
             projections.get(player.player_id), scoring_rules
         )
+        if slot in IR_SLOTS:
+            # A reserve-slot player can't score for the team, so a forecast (and a
+            # negative "vs projection" against it) misleads (review L4): a dash.
+            projection, projection_source = None, None
         projection_delta = (
             round(league_points - projection, 2)
             if league_points is not None and projection is not None
@@ -1018,6 +1028,8 @@ def _team_box(
         )
         # nflverse first, the Sleeper snapshot as the fallback (D7).
         status = for_player(statuses, player.player_id, played=player_played)
+        if (opponent or "").strip().lower() == "bye":
+            status = without_bye_snapshot_status(status)
         injury_payload = InjuryFields(
             injury_status=status["injury_status"],
             injury_body_part=status["injury_body_part"],
@@ -1103,6 +1115,10 @@ def _team_box(
             **badge_fields(status),
         }
         lineup.append(entry)
+        if entry["slot_note"]:
+            flagged.append(
+                (player.name_full, status["sleeper_status"], status["sleeper_as_of"] is not None)
+            )
 
         effective = points if points is not None else 0.0
         if is_starter:
@@ -1158,8 +1174,23 @@ def _team_box(
         else None,
         "roster_reconstructed": roster_reconstructed,
         "roster_reconstructed_note": reconstructed_note(week) if roster_reconstructed else None,
+        "bench_or_reserve_ir": _bench_or_reserve_ir(flagged),
         "lineup": lineup,
     }
+
+
+def _bench_or_reserve_ir(flagged: list[tuple[str | None, str | None, bool]]) -> list[str] | None:
+    """Names of the bench-or-reserve rows the week's Sleeper snapshot lists as IR (A7).
+
+    ``None`` when nothing is flagged or no flagged row has a snapshot: the generic hint
+    stands, never a guess. ``[]`` when the snapshot exists and lists none of them as IR."""
+    if not any(has_snap for _, _, has_snap in flagged):
+        return None
+    return sorted(
+        name
+        for name, raw, has_snap in flagged
+        if has_snap and name and (raw or "").strip().upper() == "IR"
+    )
 
 
 def _provenance_fields(session: Session, m: Matchup) -> dict[str, Any]:

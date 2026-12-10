@@ -17,7 +17,7 @@ from ff_dashboard.analytics.league_history import (
 )
 from ff_dashboard.analytics.picks import league_pick_ledger
 from ff_dashboard.analytics.platform import season_platform_fields
-from ff_dashboard.api.deps import SessionDep  # noqa: TC001 - runtime dep for FastAPI
+from ff_dashboard.api.deps import CacheDep, SessionDep  # noqa: TC001 - runtime dep for FastAPI
 from ff_dashboard.api.schemas import (
     CommissionerTerm,
     Envelope,
@@ -61,8 +61,9 @@ def get_league_stories(session: SessionDep) -> Envelope[LeagueStories]:
 
 
 @router.get("/v1/league/managers", response_model=Envelope[ManagerDirectory])
-def get_manager_directory(session: SessionDep) -> Envelope[ManagerDirectory]:
-    return Envelope(data=ManagerDirectory(**manager_directory(session)), meta=build_meta(session))
+def get_manager_directory(session: SessionDep, cache: CacheDep) -> Envelope[ManagerDirectory]:
+    data = cache.get_or_compute(session, "manager_directory", lambda: manager_directory(session))
+    return Envelope(data=ManagerDirectory(**data), meta=build_meta(session))
 
 
 @router.get("/v1/league/picks", response_model=Envelope[PickLedger])

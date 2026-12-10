@@ -1,6 +1,6 @@
 """M3 wiring: the playoff race on standings and seeds on the official bracket.
 
-Plan ``docs/plans/sleeper-m3-playoff-race.md`` §3-§6. The engine's known answers are in
+Plan ``docs/archive/sleeper-m3-playoff-race.md`` §3-§6. The engine's known answers are in
 ``tests/dashboard/test_playoff_race.py``; this file checks the route/fixture wiring.
 """
 
@@ -202,3 +202,77 @@ def test_pre_generated_bracket_carries_standings_seeds(
     for rnd in b["consolation_bracket"]["rounds"]:
         for g in rnd["games"]:
             assert all(s is None or s["seed"] is None for s in (g["team_a"], g["team_b"]))
+
+
+# --- legacy seeds read from the bracket (A2 / A3) ---------------------------------------------
+
+
+def test_legacy_field_is_read_from_the_bracket(session: Session) -> None:
+    # The fixture's 2015 postseason is a lone title game: a 2-team field, no byes, no config.
+    from ff_dashboard.analytics.bracket import derived_winners_structure, season_bracket
+
+    sid = KNOWN["season_id"][2015]
+    d = derived_winners_structure(session, sid)
+    assert d is not None and (d["field"], d["byes"]) == (2, 0)
+    st = standings_mod.compute_standings(session, sid, race=True)
+    assert st is not None and st["playoff_field_size"] == 2
+    assert st["playoff_race_method"] == "final"
+    seeds = {r["team_id"]: r["seed"] for r in st["rows"] if r["seed"] is not None}
+    assert sorted(seeds.values()) == [1, 2]
+    b = season_bracket(session, sid)
+    assert b is not None
+    refs = [
+        g[s]
+        for rnd in b["playoff_bracket"]["rounds"]
+        for g in rnd["games"]
+        for s in ("team_a", "team_b")
+    ]
+    assert {r["team_id"]: r["seed"] for r in refs if r} == seeds
+
+
+def test_legacy_seeds_hidden_when_they_do_not_fit(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A bracket shape the wins→PF seeds can't reproduce (here: a bye they don't give) shows no seeds.
+    from ff_dashboard.analytics import bracket as bracket_mod
+
+    sid = KNOWN["season_id"][2015]
+    st = standings_mod.compute_standings(session, sid, race=True)
+    assert st is not None
+    by_seed = {r["seed"]: r["team_id"] for r in st["rows"] if r["seed"] is not None}
+    fake = {"field": 2, "byes": 1, "round1": [(by_seed[1], by_seed[2])], "bye_ids": set()}
+    monkeypatch.setattr(bracket_mod, "derived_winners_structure", lambda _s, _sid: fake)
+    st = standings_mod.compute_standings(session, sid, race=True)
+    assert st is not None and st["playoff_field_size"] is None
+    assert all(r["seed"] is None for r in st["rows"])
+    b = bracket_mod.season_bracket(session, sid)
+    assert b is not None
+    refs = [
+        g[s]
+        for rnd in b["playoff_bracket"]["rounds"]
+        for g in rnd["games"]
+        for s in ("team_a", "team_b")
+    ]
+    assert all(r["seed"] is None for r in refs if r)
+
+
+def test_bye_list_orders_by_seed_else_name() -> None:
+    from ff_dashboard.analytics.bracket import _build_bracket_section
+
+    def ref(tid: int, name: str, seed: int | None) -> dict[str, object]:
+        return {"team_id": tid, "team_name": name, "seed": seed}
+
+    def games(seeds: dict[int, int | None]) -> list[dict[str, object]]:
+        names = {1: "Zed", 2: "Alpha", 3: "Mid", 4: "Bee", 5: "Cee", 6: "Dee"}
+        r = {t: ref(t, names[t], seeds.get(t)) for t in names}
+        return [
+            {"week": 15, "team_a": r[3], "team_b": r[6], "winner_team_id": 3},
+            {"week": 15, "team_a": r[4], "team_b": r[5], "winner_team_id": 4},
+            {"week": 16, "team_a": r[1], "team_b": r[4], "winner_team_id": 1},
+            {"week": 16, "team_a": r[2], "team_b": r[3], "winner_team_id": 2},
+        ]
+
+    seeded = _build_bracket_section(games({1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6}), "playoff")
+    assert [t["team_id"] for t in seeded["bye_teams"]] == [1, 2]
+    unseeded = _build_bracket_section(games({}), "playoff")
+    assert [t["team_name"] for t in unseeded["bye_teams"]] == ["Alpha", "Zed"]

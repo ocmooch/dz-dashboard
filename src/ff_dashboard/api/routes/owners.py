@@ -20,7 +20,7 @@ from ff_dashboard.analytics.owners import (
     owner_seasons,
     owner_trajectory,
 )
-from ff_dashboard.api.deps import SessionDep  # noqa: TC001 — runtime dep for FastAPI
+from ff_dashboard.api.deps import CacheDep, SessionDep  # noqa: TC001 — runtime dep for FastAPI
 from ff_dashboard.api.schemas import (
     CommissionerTerm,
     Envelope,
@@ -37,9 +37,10 @@ router = APIRouter(tags=["owners"])
 
 
 @router.get("/v1/owners", response_model=Envelope[OwnersList])
-def list_owners(session: SessionDep) -> Envelope[OwnersList]:
+def list_owners(session: SessionDep, cache: CacheDep) -> Envelope[OwnersList]:
     require_league(session)
-    careers = [OwnerCareer(**c) for c in list_owners_career(session)]
+    rows = cache.get_or_compute(session, "owners_career", lambda: list_owners_career(session))
+    careers = [OwnerCareer(**c) for c in rows]
     return Envelope(
         data=OwnersList(owners=careers, aggregation_note=partial_note(session)),
         meta=build_meta(session),
@@ -49,15 +50,18 @@ def list_owners(session: SessionDep) -> Envelope[OwnersList]:
 # Declared before /v1/owners/{owner_id} — but {owner_id} is an int path param,
 # so "rivalry-matrix" never matches it; the explicit order is just clarity.
 @router.get("/v1/owners/rivalry-matrix", response_model=Envelope[RivalryMatrix])
-def get_rivalry_matrix(session: SessionDep) -> Envelope[RivalryMatrix]:
+def get_rivalry_matrix(session: SessionDep, cache: CacheDep) -> Envelope[RivalryMatrix]:
     require_league(session)
-    data = {**rivalry_matrix(session), "aggregation_note": partial_note(session)}
+    matrix = cache.get_or_compute(session, "rivalry_matrix", lambda: rivalry_matrix(session))
+    data = {**matrix, "aggregation_note": partial_note(session)}
     return Envelope(data=RivalryMatrix(**data), meta=build_meta(session))
 
 
 @router.get("/v1/owners/{owner_id}", response_model=Envelope[OwnerCareer])
-def get_owner_career(owner_id: int, session: SessionDep) -> Envelope[OwnerCareer]:
-    data = owner_career(session, owner_id)
+def get_owner_career(owner_id: int, session: SessionDep, cache: CacheDep) -> Envelope[OwnerCareer]:
+    data = cache.get_or_compute(
+        session, f"owner_career:{owner_id}", lambda: owner_career(session, owner_id)
+    )
     if data is None:
         raise not_found(f"No owner with id {owner_id}")
     all_terms = commissioner_history(session)
@@ -69,8 +73,12 @@ def get_owner_career(owner_id: int, session: SessionDep) -> Envelope[OwnerCareer
 
 
 @router.get("/v1/owners/{owner_id}/seasons", response_model=Envelope[OwnerSeasons])
-def get_owner_seasons(owner_id: int, session: SessionDep) -> Envelope[OwnerSeasons]:
-    rows = owner_seasons(session, owner_id)
+def get_owner_seasons(
+    owner_id: int, session: SessionDep, cache: CacheDep
+) -> Envelope[OwnerSeasons]:
+    rows = cache.get_or_compute(
+        session, f"owner_seasons:{owner_id}", lambda: owner_seasons(session, owner_id)
+    )
     if rows is None:
         raise not_found(f"No owner with id {owner_id}")
     owner = get_owner(session, owner_id)
@@ -86,17 +94,24 @@ def get_owner_seasons(owner_id: int, session: SessionDep) -> Envelope[OwnerSeaso
 
 
 @router.get("/v1/owners/{owner_id}/story", response_model=Envelope[OwnerStory])
-def get_owner_story(owner_id: int, session: SessionDep) -> Envelope[OwnerStory]:
-    data = owner_story(session, owner_id)
+def get_owner_story(owner_id: int, session: SessionDep, cache: CacheDep) -> Envelope[OwnerStory]:
+    data = cache.get_or_compute(
+        session, f"owner_story:{owner_id}", lambda: owner_story(session, owner_id)
+    )
     if data is None:
         raise not_found(f"No owner with id {owner_id}")
-    data["aggregation_note"] = partial_note(session, owner_season_ids(session, owner_id))
-    return Envelope(data=OwnerStory(**data), meta=build_meta(session))
+    note = partial_note(session, owner_season_ids(session, owner_id))
+    # A copy: the cached dict is shared across requests.
+    return Envelope(data=OwnerStory(**{**data, "aggregation_note": note}), meta=build_meta(session))
 
 
 @router.get("/v1/owners/{owner_id}/trajectory", response_model=Envelope[OwnerTrajectory])
-def get_owner_trajectory(owner_id: int, session: SessionDep) -> Envelope[OwnerTrajectory]:
-    points = owner_trajectory(session, owner_id)
+def get_owner_trajectory(
+    owner_id: int, session: SessionDep, cache: CacheDep
+) -> Envelope[OwnerTrajectory]:
+    points = cache.get_or_compute(
+        session, f"owner_trajectory:{owner_id}", lambda: owner_trajectory(session, owner_id)
+    )
     if points is None:
         raise not_found(f"No owner with id {owner_id}")
     owner = get_owner(session, owner_id)
@@ -116,14 +131,19 @@ def get_owner_trajectory(owner_id: int, session: SessionDep) -> Envelope[OwnerTr
     response_model=Envelope[HeadToHead],
 )
 def get_head_to_head(
-    owner_id: int, other_owner_id: int, session: SessionDep
+    owner_id: int, other_owner_id: int, session: SessionDep, cache: CacheDep
 ) -> Envelope[HeadToHead]:
     if get_owner(session, owner_id) is None:
         raise not_found(f"No owner with id {owner_id}")
     if get_owner(session, other_owner_id) is None:
         raise not_found(f"No owner with id {other_owner_id}")
-    data = pairwise_record(session, owner_id, other_owner_id)
+    record = cache.get_or_compute(
+        session,
+        f"head_to_head:{owner_id}:{other_owner_id}",
+        lambda: pairwise_record(session, owner_id, other_owner_id),
+    )
     # Seasons both managers played: where their meetings can come from.
     shared = owner_season_ids(session, owner_id) & owner_season_ids(session, other_owner_id)
-    data["aggregation_note"] = partial_note(session, shared)
+    # A copy: the cached dict is shared across requests.
+    data = {**record, "aggregation_note": partial_note(session, shared)}
     return Envelope(data=HeadToHead(**data), meta=build_meta(session))
