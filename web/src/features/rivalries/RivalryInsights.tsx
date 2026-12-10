@@ -106,12 +106,6 @@ const pairTo = (a: OwnerRef, b: OwnerRef) => `/rivalries/${a.owner_id}/vs/${b.ow
 const isDeparted = (o?: OwnerRef) => o?.is_active === false;
 const pairDeparted = (a: OwnerRef, b: OwnerRef) => isDeparted(a) || isDeparted(b);
 
-// A faint "former" chip, used wherever a departed manager appears in a ranking so
-// the deprioritization is legible rather than mysterious.
-function FormerTag() {
-  return <span className="dz-pill ml-2 text-[var(--fs-xs)] text-faint">former</span>;
-}
-
 function When({ year, week }: { year?: number | null; week?: number | null }) {
   if (!year) return <span className="text-faint">—</span>;
   return (
