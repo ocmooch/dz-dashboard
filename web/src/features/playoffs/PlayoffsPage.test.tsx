@@ -325,4 +325,62 @@ describe("PlayoffsPage", () => {
     expect(hrefs).toContain("/matchups/77");
     expect(hrefs).not.toContain("/matchups/null");
   });
+
+  it("prefixes the BFF seed on bracket and bye names, and only when there is one", async () => {
+    const team = (team_id: number, name: string, seed: number | null) => ({
+      team_id,
+      team_name: name,
+      owner_id: team_id,
+      owner_name: `Owner ${team_id}`,
+      is_winner: false,
+      seed,
+    });
+    const game = (a: ReturnType<typeof team>, b: ReturnType<typeof team>) => ({
+      matchup_id: null,
+      is_playoff: true,
+      is_consolation: false,
+      game_label: null,
+      placement: null,
+      week_pending: false,
+      winner_team_id: null,
+      team_a: a,
+      team_b: b,
+    });
+    const bye = { team_id: 9, team_name: "Bye Team", owner_id: 9, owner_name: "Owner 9", seed: 1 };
+    bracketResponse = {
+      ...BRACKET,
+      source: "official",
+      is_provisional: true,
+      playoff_bracket: {
+        size: 3,
+        bye_teams: [bye],
+        rounds: [
+          {
+            round_num: 1,
+            round_label: "First Round",
+            bye_teams: [bye],
+            games: [game(team(2, "Second", 2), team(3, "Third", 3))],
+          },
+        ],
+      },
+      consolation_bracket: {
+        size: 2,
+        bye_teams: [],
+        rounds: [
+          {
+            round_num: 1,
+            round_label: "Finals",
+            bye_teams: [],
+            games: [game(team(4, "Unseeded A", null), team(5, "Unseeded B", null))],
+          },
+        ],
+      },
+    };
+    renderPage();
+    expect(await screen.findByText("(2) Second")).toBeInTheDocument();
+    expect(screen.getByText("(3) Third")).toBeInTheDocument();
+    expect(screen.getAllByText("(1) Bye Team").length).toBeGreaterThan(0);
+    expect(screen.getByText("Unseeded A")).toBeInTheDocument();
+    expect(screen.queryByText(/\(\d\) Unseeded/)).toBeNull();
+  });
 });

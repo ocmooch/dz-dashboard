@@ -256,10 +256,19 @@ history is `CHANGELOG.md`; the remaining open scope is `docs/ACTIVE_WORK.md`.
 
 ## Next
 
-**Sleeper-era review fixes: verified, awaiting merge (2026-12-10).** PRs #158–#162 → `dev`
-(see `CHANGELOG.md` 2026-12-10). Remaining from the review: M3 (needs a PLAN), optional
-`feature/review-polish` (L2, L4), L7–L9. After merge, `docs/plans/sleeper-era-review-fixes.md`
-can be archived.
+**M3 playoff race: BUILT + gate green (2026-12-10)** on `feature/sleeper-m3-playoff-race` (stacked on
+the plan PR #163). Plan + as-built: `docs/plans/sleeper-m3-playoff-race.md` (§8).
+- `analytics/playoff_race.py`: seeds, sound badges (exact enumeration incl. ties / bounds), clarity
+  gate `race_phase`, scenarios = prime implicants over results + PF atoms, seeded plausibility.
+  Wired via `compute_standings(..., race=True, scenarios=True)` (route only); bracket seeds via
+  `brackets.seeds_match_bracket`; `platform.playoff_field_size`.
+- SPA: Seed column, badges, playoff line, race footnote, Early look, Playoff Scenarios panel;
+  bracket `(n) Team`. Copy in `lib/platform.ts`; components in `features/standings/PlayoffRace.tsx`.
+- Gate: pytest 684, ruff, mypy, no contract drift, format, tsc, vitest 268, e2e 27/27 (the
+  sleeper-standings baseline was refreshed). Live 2026 checked: exact/open, matches Sleeper.
+- Next: PR → `dev` (after #163 merges or together), ideally before the 2026-12-16 capture.
+Review fixes #158–#162 are merged; their plan is archived at `docs/archive/sleeper-era-review-fixes.md`.
+Remaining from the review: optional `feature/review-polish` (L2, L4), L7–L9.
 
 **Sleeper era D0 — mixed-era fixture + legacy golden snapshots** (`docs/sleeper/02` §D0, `00` §7).
 PLAN session first (`docs/plans/sleeper-d0-*.md`). Settled with the user (2026-11-09): **tests may

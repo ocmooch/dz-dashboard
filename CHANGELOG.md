@@ -6,7 +6,7 @@ Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organiz
 
 ## 2026-12-10 — Sleeper-era review fixes (#158–#162, → `dev`)
 
-Findings and plan: `docs/reviews/2026-12-sleeper-era-review.md`, `docs/plans/sleeper-era-review-fixes.md` (#158).
+Findings and plan: `docs/reviews/2026-12-sleeper-era-review.md`, `docs/archive/sleeper-era-review-fixes.md` (#158).
 Verified together on the real DB (all four branches merged locally) with a full click-through; e2e 27/27.
 
 - **H1 Timeline scoring-rule diff** (#159): rules compare by value, not `raw_text`, so the move to

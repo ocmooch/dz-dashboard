@@ -428,6 +428,16 @@
   .dz-table tbody tr:last-child td {
     border-bottom: 0;
   }
+  /* M3: the ruled divider below the last seeded row. */
+  .dz-table tr.dz-playoff-line td {
+    padding: 2px 12px;
+    border-top: 2px solid var(--accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .dz-table tbody tr.dz-playoff-line:hover {
+    background: transparent;
+  }
   .dz-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;

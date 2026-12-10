@@ -148,3 +148,16 @@ def capability_matrix(session: Session) -> dict[str, Any]:
             }
         )
     return {"keys": keys, "seasons": rows}
+
+
+def playoff_field_size(season: Season) -> int | None:
+    """Playoff teams from the stored Sleeper settings (M3); ``None`` for legacy seasons.
+
+    NFL.com seasons stored no field size (``league_changes``: "field size not derivable"), so
+    they get no line, status or seeds: a gap, never a guess."""
+    snap = getattr(season, "settings_snapshot", None)
+    if not isinstance(snap, dict):
+        return None
+    settings = snap.get("settings")
+    value = settings.get("playoff_teams") if isinstance(settings, dict) else None
+    return int(value) if isinstance(value, int) and value > 0 else None

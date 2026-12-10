@@ -19,7 +19,7 @@ import { usePower } from "@/features/power/usePower";
 import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema.d.ts";
 import { num, teamAvatarUrl } from "@/lib/format";
-import { PROVISIONAL_BRACKET_TEXT, bracketProvenanceText } from "@/lib/platform";
+import { PROVISIONAL_BRACKET_TEXT, bracketProvenanceText, seededName } from "@/lib/platform";
 import { qk } from "@/lib/queryKeys";
 
 type BracketSection = components["schemas"]["BracketSection"];
@@ -64,7 +64,7 @@ function TeamRow({
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <div className="min-w-0 flex-1 overflow-hidden">
           <Chip
-            name={team.team_name ?? team.owner_name ?? "—"}
+            name={seededName(team.team_name ?? team.owner_name ?? "—", team.seed)}
             sub={team.team_name ? (team.owner_name ?? undefined) : undefined}
             avatarUrl={teamAvatarUrl(team.team_id)}
           />
@@ -153,7 +153,7 @@ function ByeSlot({ team }: { team: ByeTeam }) {
   return (
     <div className="flex items-center justify-between rounded-[var(--radius)] border border-dashed border-[var(--border)] px-3 py-2 opacity-50">
       <Chip
-        name={team.team_name ?? team.owner_name ?? "—"}
+        name={seededName(team.team_name ?? team.owner_name ?? "—", team.seed)}
         sub={team.team_name ? (team.owner_name ?? undefined) : undefined}
         avatarUrl={teamAvatarUrl(team.team_id)}
       />

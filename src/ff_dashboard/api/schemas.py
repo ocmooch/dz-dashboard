@@ -326,6 +326,39 @@ class StandingRow(BaseModel):
     # ``potential_points_official`` is the platform's own figure (Sleeper), a cross-check only.
     potential_points: float | None = None
     potential_points_official: float | None = None
+    # M3 playoff race (Sleeper seasons with a stored field size; None = gap, never 0/alive).
+    # ``seed`` is the current seed (provisional while the race is active) or None outside the
+    # field; ``seed_range`` [best, worst] with field+1 meaning "out" (exact method only).
+    seed: int | None = None
+    seed_range: list[int] | None = None
+    playoff_status: Literal["clinched_bye", "clinched", "alive", "eliminated"] | None = None
+
+
+class ScenarioCondition(BaseModel):
+    # "result": team_id's remaining game result. "stay_ahead": team_id keeps its season-PF lead
+    # ``lead`` over other_id. "outscore": team_id outscores other_id by ``by``+ over the games left.
+    kind: Literal["result", "stay_ahead", "outscore"]
+    team_id: int
+    result: Literal["win", "loss"] | None = None
+    other_id: int | None = None
+    lead: float | None = None
+    by: float | None = None
+
+
+class ScenarioPath(BaseModel):
+    conditions: list[ScenarioCondition]
+    # Chance of this path under the season's weekly score distribution; None when not modelled.
+    plausibility: float | None = None
+    # Below the long-shot threshold: the SPA collapses it (never dropped).
+    long_shot: bool = False
+
+
+class PlayoffScenario(BaseModel):
+    team_id: int
+    goal: Literal["bye", "berth"]
+    # Conditions every path shares (stated once), then any one of ``paths`` (fewest first).
+    shared: list[ScenarioCondition] = []
+    paths: list[ScenarioPath]
 
 
 class Standings(BaseModel):
@@ -344,6 +377,16 @@ class Standings(BaseModel):
     potential_points_uncertain_weeks: list[int] = []
     # "official" (platform-recorded) | "derived" (reviewed NFL.com history) | None (no divisions).
     division_source: Literal["official", "derived"] | None = None
+    # M3 playoff race. All None on legacy seasons and on an earlier as-of-week view.
+    playoff_field_size: int | None = None
+    playoff_bye_count: int | None = None
+    playoff_race_method: Literal["final", "exact", "bounds"] | None = None
+    # True while the race counts unfinished games (seeds/ranges are current state).
+    playoff_race_provisional: bool = False
+    # Clarity gate: "early" (quiet), "open" (scenarios), "final" (regular season over).
+    playoff_race_phase: Literal["early", "open", "final"] | None = None
+    # Only in the "open" phase with the exact method.
+    playoff_scenarios: list[PlayoffScenario] | None = None
 
 
 class TimelinePoint(BaseModel):
@@ -483,6 +526,8 @@ class BracketTeam(BaseModel):
     # True on the toilet-bowl loser — the season's Sacko (💩).
     is_sacko: bool = False
     conference_name: str | None = None
+    # Playoff seed from the standings (official Sleeper brackets only; None = not seeded).
+    seed: int | None = None
 
 
 class ByeTeam(BaseModel):
@@ -491,6 +536,7 @@ class ByeTeam(BaseModel):
     owner_id: int | None = None
     owner_name: str | None = None
     conference_name: str | None = None
+    seed: int | None = None
 
 
 class BracketGame(BaseModel):

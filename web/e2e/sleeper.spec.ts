@@ -36,6 +36,11 @@ test("standings and matchups mark the unfinished week", async ({ page }) => {
   await page.goto("/standings");
   await settle(page);
   await expect(page.getByText(/Standings through week 8 · week 9 awaiting final/)).toBeVisible();
+  // M3: seeds, the playoff line and the quiet early-phase note (no badges: nobody is decided).
+  await expect(page.getByRole("columnheader", { name: "Seed" })).toBeVisible();
+  await expect(page.getByTestId("playoff-line")).toBeVisible();
+  await expect(page.getByText("Playoff scenarios open as the race takes shape.")).toBeVisible();
+  await expect(page.getByText(/Week 9 is awaiting final; the race counts it as still to play/)).toBeVisible();
 
   await page.goto("/matchups?week=9");
   await settle(page);
@@ -52,6 +57,9 @@ test("playoffs show the official bracket's current seeds; standings show potenti
   await expect(page.getByText(/may change until the playoffs are decided/)).toBeVisible();
   await expect(page.getByText("Championship Bracket")).toBeVisible();
   await expect(page.getByText("TBD").first()).toBeVisible();
+  // M3: the pre-generated bracket carries the standings seeds (4v5, 6v3; byes 1 and 2).
+  await expect(page.getByText(/^\(1\) /).first()).toBeVisible();
+  await expect(page.getByText(/^\(6\) /).first()).toBeVisible();
 
   await page.goto("/standings");
   await expect(page.getByRole("columnheader", { name: "Potential" })).toBeVisible();
