@@ -4,6 +4,16 @@ Reverse-chronological history for completed passes, audits, and notable data-reg
 Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organized records see
 `docs/archive/COMPLETED_WORK.md` (all finished work) and `docs/ACTIVE_WORK.md` (all remaining work).
 
+## 2026-12-10 — Release v0.8.0 (dev → main promotion)
+
+- **Follow-ups pass, Track 1** (#170, plan #169): legacy playoff seeds read from the bracket and
+  shown only where wins→PF fits (2010, 2012, 2016–2025); bye lists by seed; FAAB market "% of budget"
+  per team incl. mid-season credits; the box-score `*` hint names snapshot-IR players; Potential
+  column on the 2010–2019 division tables; `is_move` removed. Checks: 2010 `DATA` badges now 0;
+  M3-Q1 consistent with plain PF, open until week 14 is final.
+- **Review polish** (#167, below).
+- Gate: pytest 686, ruff, mypy, no contract drift, format, tsc, vitest 272, e2e 27/27.
+
 ## 2026-12-10 — Review polish (#167, → `dev`)
 
 Closes the Low list of `docs/reviews/2026-12-sleeper-era-review.md` (L1, L3, L5, L6 were already fixed).

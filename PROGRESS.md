@@ -19,17 +19,16 @@ How to use it (see `CLAUDE.md` + `.claude/skills/milestone-session`):
 *(Reconciled 2026-12-10. Per-pass history moved out: `CHANGELOG.md` has every pass/PR, and
 `docs/archive/COMPLETED_WORK.md` has the organised record. Older long-form entries are in git history.)*
 
-- **`dev` = everything merged, through PR #168.** In flight: plan PR #169 and
-  `feature/followups-2026-12` (Track 1 of the follow-ups plan, built and stacked on #169).
-- **Released:** `main` at **v0.7.0** (2026-12-10). Merged to `dev` after it: #167 only.
+- **`dev` = everything merged, through PR #170** (follow-ups Track 1). No open feature branches.
+- **Released:** `main` at **v0.8.0** (2026-12-10): #167 + the follow-ups pass (#169, #170).
 - **Live DB:** carries the 2026 Sleeper season (go-live 2026-11-10, Wednesday capture auto-loads
   each finished week). The unfinished week is unscored (`docs/sleeper/00_UPSTREAM_STATE.md` §3).
 - **Done programs:** Phase 2 P0–P12 + all review fix-passes; Sleeper era D0–D8 (v0.5.0); the Sleeper-era
   review fixes (#158–#162) and the review's Low list (#167); M3 playoff race (#164); Resonance builds
   #1–#7 + Viz/Insights Lab (#120); bonus-scoring fidelity (#99).
 - **Sleeper-era sessions:** start with `docs/sleeper/00_UPSTREAM_STATE.md`.
-- **Last full gate (#167):** pytest 689, ruff, mypy, no contract drift, format, tsc, vitest 272. e2e
-  was not run then; two e2e failures were already known (see memory `ci-merge-gating-and-e2e-debt`).
+- **Last full gate (#170):** pytest 686, ruff, mypy, no contract drift, format, tsc, vitest 272, e2e
+  27/27 (after the intended standings baseline update).
 
 ## Next
 
@@ -42,8 +41,8 @@ are merged too.
 **Build plan for the open list: `docs/plans/followups-2026-12.md`** (decisions A1–A13; Track 1 =
 dashboard follow-ups pass, Track 2 = upstream F-25, Track 3 = config-ledger PLAN).
 
-**Track 1 is built** on `feature/followups-2026-12` (A2, A3, A5–A8, cleanup, A4 + badge checks).
-Next: the click-through on the real DB, e2e, then the PR to `dev`.
+**Track 1 is merged** (#170, released v0.8.0). Next: Track 2 (upstream F-25) and Track 3 (config
+ledger PLAN session) of `docs/plans/followups-2026-12.md`.
 
 **The open list is `docs/ACTIVE_WORK.md` §0** (re-verified against code + live DB 2026-12-10). In short:
 1. **Small dashboard follow-ups** (§5): built in Track 1 (above); only M3-Q1 stays open, pending a
@@ -117,6 +116,6 @@ Open work lives in `docs/ACTIVE_WORK.md` §0 (reconciled 2026-12-10). Standing c
 ### Releases
 
 `main` tags: v0.5.0 (D0–D8) · v0.5.1 (#138) · v0.6.0 (#144, #148) · v0.6.1 (#151, #152) · v0.6.2 (#155)
-· **v0.7.0** (#158–#164, latest). Merged to `dev` after v0.7.0: #167.
+· v0.7.0 (#158–#164) · **v0.8.0** (#167, #169, #170, latest).
 
 Status key: ☐ todo · ◐ in progress · ⊘ needs a decision · ☑ done.
