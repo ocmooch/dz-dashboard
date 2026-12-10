@@ -16,6 +16,7 @@ import {
 } from "@/design-system";
 import { MatchupFlags } from "@/features/matchups/MatchupFlags";
 import { api } from "@/lib/api/client";
+import { fetchCurrentSeason } from "@/lib/currentSeason";
 import { num, teamAvatarUrl } from "@/lib/format";
 import { qk } from "@/lib/queryKeys";
 
@@ -124,20 +125,43 @@ export function MatchupsPage() {
   const { current } = useSeasons();
   const seasonId = current?.season_id;
   const [params, setParams] = useSearchParams();
-  const week = Math.max(1, Number(params.get("week") ?? "1") || 1);
+  const weekParam = params.get("week");
+  const explicitWeek = weekParam != null ? Math.max(1, Number(weekParam) || 1) : null;
 
   const summary = useQuery({
     queryKey: seasonId ? ["season-summary", seasonId] : ["season-summary", "none"],
     queryFn: () => fetchSeasonSummary(seasonId as number),
     enabled: seasonId != null,
   });
-  const maxWeek = (summary.data?.regular_season_weeks ?? 0) + (summary.data?.playoff_weeks ?? 0) || 18;
+  const regularWeeks = summary.data?.regular_season_weeks ?? null;
+  const finalWeek = (summary.data?.regular_season_weeks ?? 0) + (summary.data?.playoff_weeks ?? 0);
+  const maxWeek = finalWeek || 18;
+
+  // Without ?week, open where the season is: the in-progress season's pending (else latest final)
+  // week, otherwise the selected season's last week. Picks a BFF field; no math.
+  const currentSeason = useQuery({
+    queryKey: qk.currentSeason,
+    queryFn: fetchCurrentSeason,
+    enabled: explicitWeek == null,
+  });
+  const settled = (q: { isSuccess: boolean; isError: boolean }) => q.isSuccess || q.isError;
+  let week: number | null = explicitWeek;
+  if (week == null && seasonId != null && settled(currentSeason)) {
+    const cs = currentSeason.data;
+    if (cs?.available && cs.season_id === seasonId && (cs.pending_week ?? cs.last_finalized_week) != null) {
+      week = (cs.pending_week ?? cs.last_finalized_week) as number;
+    } else if (settled(summary)) {
+      week = finalWeek || 1;
+    }
+  }
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: seasonId ? qk.weekMatchups(seasonId, week) : ["matchups", "none"],
-    queryFn: () => fetchWeekMatchups(seasonId as number, week),
-    enabled: seasonId != null,
+    queryKey: seasonId && week != null ? qk.weekMatchups(seasonId, week) : ["matchups", "none"],
+    queryFn: () => fetchWeekMatchups(seasonId as number, week as number),
+    enabled: seasonId != null && week != null,
   });
+  const resolving = week == null;
+  const postseasonWeek = week != null && regularWeeks != null && week > regularWeeks;
 
   const setWeek = (w: number) => {
     params.set("week", String(w));
@@ -151,7 +175,7 @@ export function MatchupsPage() {
           <div className="dz-eyebrow mb-1">Season {current?.season_year ?? ""}</div>
           <h1 className="font-display text-[var(--fs-h1)] font-bold tracking-wide">Matchups</h1>
         </div>
-        <WeekStepper week={week} max={maxWeek} onChange={setWeek} />
+        {week != null && <WeekStepper week={week} max={maxWeek} onChange={setWeek} />}
       </div>
 
       {data && !data.is_scored && <Badge variant="gap">{UNSCORED_SEASON_NOTE}</Badge>}
@@ -163,8 +187,8 @@ export function MatchupsPage() {
       )}
 
       <Card>
-        <CardHeader eyebrow={`week ${week}`} title="Games" />
-        {isLoading && (
+        <CardHeader eyebrow={week != null ? `week ${week}` : "week"} title="Games" />
+        {(isLoading || resolving) && (
           <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-2">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-20 w-full" />
@@ -172,8 +196,19 @@ export function MatchupsPage() {
           </div>
         )}
         {isError && <ErrorState message="Could not reach the analytics service." onRetry={() => refetch()} />}
-        {data && data.games.length === 0 && (
+        {data && data.games.length === 0 && !postseasonWeek && (
           <EmptyState title="No games this week" hint="Try another week with the stepper above." />
+        )}
+        {data && data.games.length === 0 && postseasonWeek && (
+          <div className="grid place-items-center pb-10 text-center">
+            <EmptyState
+              title="No league games listed this week"
+              hint="This is a postseason week. Playoff pairings live on the Playoffs page."
+            />
+            <Link to="/playoffs" className="dz-badge dz-badge--accent">
+              View playoffs →
+            </Link>
+          </div>
         )}
         {data && data.games.length > 0 && (
           <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-2">
