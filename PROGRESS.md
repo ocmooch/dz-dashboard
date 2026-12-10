@@ -259,19 +259,19 @@ history is `CHANGELOG.md`; the remaining open scope is `docs/ACTIVE_WORK.md`.
 
 ## Next
 
-**M3 playoff race: BUILT + gate green (2026-12-10)** on `feature/sleeper-m3-playoff-race` (stacked on
-the plan PR #163). Plan + as-built: `docs/plans/sleeper-m3-playoff-race.md` (§8).
-- `analytics/playoff_race.py`: seeds, sound badges (exact enumeration incl. ties / bounds), clarity
-  gate `race_phase`, scenarios = prime implicants over results + PF atoms, seeded plausibility.
-  Wired via `compute_standings(..., race=True, scenarios=True)` (route only); bracket seeds via
-  `brackets.seeds_match_bracket`; `platform.playoff_field_size`.
-- SPA: Seed column, badges, playoff line, race footnote, Early look, Playoff Scenarios panel;
-  bracket `(n) Team`. Copy in `lib/platform.ts`; components in `features/standings/PlayoffRace.tsx`.
-- Gate: pytest 684, ruff, mypy, no contract drift, format, tsc, vitest 268, e2e 27/27 (the
-  sleeper-standings baseline was refreshed). Live 2026 checked: exact/open, matches Sleeper.
-- Next: PR → `dev` (after #163 merges or together), ideally before the 2026-12-16 capture.
-Review fixes #158–#162 are merged; their plan is archived at `docs/archive/sleeper-era-review-fixes.md`.
-Remaining from the review: optional `feature/review-polish` (L2, L4), L7–L9.
+**Review polish: BUILT + gate green (2026-12-10)** on `feature/review-polish` (M3 merged as #164,
+released v0.7.0 via #165/#166). Items from `docs/reviews/2026-12-sleeper-era-review.md`:
+- L2: "Currently riding" streaks only between two active managers (`rivalries.rivalry_streaks`).
+- L4: reserve-slot rows get no projection; a Sleeper "Out" is dropped on bye weeks
+  (`status_timeline.without_bye_snapshot_status`; nflverse kept); `lib/format.shortPlayerName`
+  (DST nickname, suffixes skipped) for box-score + draft chart labels.
+- L7: overview `platform`/`current_year` from the newest played season (live: sleeper / 2026).
+- L8: owner/manager/rivalry routes cached per pipeline run; per-key lock in `AnalyticsCache`
+  (live `/v1/owners` 2.08 s cold → 0.01 s warm).
+- L9: left as-is (user decision: nicknames keep their stored casing).
+- Gate: pytest 689, ruff, mypy, no contract drift, format, tsc, vitest 272; live parity re-baselined
+  for `/v1/rivalries/insights` (active streaks 33 → 16, intended). e2e not run.
+- Next: PR → `dev`. Not yet done: L1, L3, L5, L6.
 
 **Sleeper era D0 — mixed-era fixture + legacy golden snapshots** (`docs/sleeper/02` §D0, `00` §7).
 PLAN session first (`docs/plans/sleeper-d0-*.md`). Settled with the user (2026-11-09): **tests may
