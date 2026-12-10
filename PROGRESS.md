@@ -19,7 +19,8 @@ How to use it (see `CLAUDE.md` + `.claude/skills/milestone-session`):
 *(Reconciled 2026-12-10. Per-pass history moved out: `CHANGELOG.md` has every pass/PR, and
 `docs/archive/COMPLETED_WORK.md` has the organised record. Older long-form entries are in git history.)*
 
-- **`dev` = everything merged, through PR #167** (review polish). No open feature branches.
+- **`dev` = everything merged, through PR #168.** In flight: plan PR #169 and
+  `feature/followups-2026-12` (Track 1 of the follow-ups plan, built and stacked on #169).
 - **Released:** `main` at **v0.7.0** (2026-12-10). Merged to `dev` after it: #167 only.
 - **Live DB:** carries the 2026 Sleeper season (go-live 2026-11-10, Wednesday capture auto-loads
   each finished week). The unfinished week is unscored (`docs/sleeper/00_UPSTREAM_STATE.md` §3).
@@ -41,10 +42,12 @@ are merged too.
 **Build plan for the open list: `docs/plans/followups-2026-12.md`** (decisions A1–A13; Track 1 =
 dashboard follow-ups pass, Track 2 = upstream F-25, Track 3 = config-ledger PLAN).
 
+**Track 1 is built** on `feature/followups-2026-12` (A2, A3, A5–A8, cleanup, A4 + badge checks).
+Next: the click-through on the real DB, e2e, then the PR to `dev`.
+
 **The open list is `docs/ACTIVE_WORK.md` §0** (re-verified against code + live DB 2026-12-10). In short:
-1. **Small dashboard follow-ups** (§5): FAAB market "% of budget" ignores mid-season credits; the `*`
-   bench-or-reserve hint could name Sleeper-IR players; 2010–2019 division tables lack Potential points;
-   bracket bye list ordered by team id, not seed; M3-Q1 tie-break check + legacy-bracket seeds.
+1. **Small dashboard follow-ups** (§5): built in Track 1 (above); only M3-Q1 stays open, pending a
+   finished week 14.
 2. **Upstream (`../danger-zone`)** (§2): F-25 player-metadata residuals; M3 asks (seeding history,
    future-week pairings); FFC 2025 ADP (source-dependent).
 3. **League-history expansion** (§3): gated only on the per-season config ledger.
@@ -62,7 +65,7 @@ Open work lives in `docs/ACTIVE_WORK.md` §0 (reconciled 2026-12-10). Standing c
 - **`made_playoffs = None`** where a season's bracket can't be split honestly — intentional (F-49 ☑).
 - Formerly listed here, now ☑: historical divisions (#82), phantom week-1 teams and 2010 transactions
   with no `effective_week` (both fixed upstream). The 39 2010 `DATA` roster-drift badges these caused
-  should now be gone; not yet re-checked on the live site.
+  are gone (0 on the live DB, re-checked 2026-12-10).
 
 ---
 

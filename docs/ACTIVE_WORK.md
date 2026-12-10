@@ -24,13 +24,10 @@ Sleeper era D0–D8 (v0.5.0) and the 2026 go-live (2026-11-10), the Sleeper-era 
 race (v0.7.0) and the review polish (#167). There are **no open feature branches.** What remains:
 
 **Dashboard (small, none blocking)** — detail in §5:
-- ☐ FAAB market "% of budget" ignores mid-season budget credits (`faab_market.py` divides by the
-  base budget; `teams._budget_credits_for_team` already parses the credits). `aggregation.is_move`
-  still has no consumer.
-- ☐ The `*` bench-or-reserve hint could name the players Sleeper's status snapshot lists as IR.
-- ☐ 2010–2019 division tables have no Potential points column.
-- ☐ Bracket first-round bye list is ordered by team id, not seed (`bracket.py` `sorted(bye_tids)`).
-- ☐ M3 follow-ups: M3-Q1 tie-break check, legacy-bracket seeds (needs a field-size decision).
+- ◐ Track 1 of `docs/plans/followups-2026-12.md` built on `feature/followups-2026-12` (2026-12-10):
+  FAAB % of budget per team (A5), `is_move` deleted (A6), legacy seeds read from the bracket (A2),
+  byes by seed (A3), the `*` hint names snapshot-IR players (A7), division Potential column (A8).
+- ☐ M3-Q1 stays open: the 2026 4-way 8–5 tie is consistent with plain PF, but week 14 is pending (§5).
 
 **Upstream (`../danger-zone`)** — detail in §2:
 - ◐ F-25 player-metadata residuals (`last_season` / `rookie_year` nulls, ghost-player policy).
@@ -268,24 +265,26 @@ From `docs/10_OPEN_QUESTIONS.md`. All shipped at a sensible default and remain r
   franchise-duplicate teams). Verified 2026-12-10: exactly 12 teams in every season 2010–2026.
 - ☑ **2010 transactions with no `effective_week`** — repaired upstream (danger-zone `a50e1df` derives
   the week from the date). Verified 2026-12-10: 0 non-draft 2010 rows lack a week; the earliest is
-  week 1. This was the root of the 39 residual 2010 W2–W8 `DATA` roster-drift badges; re-check those
-  badges on the next box-score pass.
+  week 1. This was the root of the 39 residual 2010 W2–W8 `DATA` roster-drift badges. Re-checked
+  2026-12-10 over every 2010 box score on the live DB: **0** `DATA` badges remain.
 - **League relevance = ever-rostered only** (not "ever scored"): the pipeline scores the whole NFL,
   so "scored" is not a league-relevance signal. Keep filters on roster presence.
 - **Sleeper-era follow-ups (routed from D5–D8; none blocks the release).** Open ones only;
   "Power at playoff entry" in an in-progress season was fixed by c91c1cf ("Power so far").
-  - 2010–2019 divisions view has no Potential points column (D5).
-  - FAAB market "% of budget" ignores mid-season budget credits; `aggregation.is_move` has no
-    consumer yet (D6).
-  - The `*` bench-or-reserve hint could name players Sleeper's status snapshot lists as IR (D7).
+  - ☑ (followups Track 1) division Potential column (D5); FAAB % of budget counts each team's
+    mid-season credits, `is_move` deleted (D6); the `*` hint names snapshot-IR players (D7).
 - **M3 playoff race follow-ups (2026-12-10).**
   - Upstream asks (seeding history, future-week pairings): tracked in §2.
-  - M3-Q1: does Sleeper break 3+-team record ties by plain PF? Settle it from the next
-    3+-way tie in captured bracket seeding. The engine stays wins→PF.
-  - Seeds on legacy brackets: needs a per-season field-size decision (not stored for NFL.com).
+  - M3-Q1: does Sleeper break 3+-team record ties by plain PF? Checked 2026-12-10 (through week 13
+    of 14): a 4-way 8–5 tie holds seeds 3–6, and the captured bracket's round-1 pairings (3v6, 4v5)
+    match plain PF order. Consistent, not conclusive: pairings don't fix 3-vs-4 order, and week 14
+    is pending. Re-check once week 14 is final. The engine stays wins→PF.
+  - ☑ Seeds on legacy brackets: the field is read from the bracket (6 teams / 2 byes). wins→PF seeds
+    show only where they fit: 2010, 2012, 2016–2025. 2011 and 2013–2015 were seeded some other
+    way (likely division winners) and stay unseeded.
   - The test fixture's decided bracket is seeded by points, not wins→PF, so its bracket shows
     no seeds (by design: seeds only when they fit the bracket structure).
-  - The bracket's first-round bye list is ordered by team id, not seed (pre-existing; cosmetic).
+  - ☑ The bye list is ordered by seed, else by team name.
 - **F-49 `made_playoffs = None`** where a bracket can't be split honestly — intentional and permanent
   for those seasons (§2 F-49, ☑).
 
