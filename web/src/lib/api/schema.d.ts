@@ -1221,6 +1221,8 @@ export interface components {
             roster_reconstructed: boolean;
             /** Roster Reconstructed Note */
             roster_reconstructed_note?: string | null;
+            /** Bench Or Reserve Ir */
+            bench_or_reserve_ir?: string[] | null;
             /** Lineup */
             lineup: components["schemas"]["BoxPlayer"][];
         };

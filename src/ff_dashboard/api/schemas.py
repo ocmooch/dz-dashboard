@@ -1575,6 +1575,9 @@ class BoxTeam(BaseModel):
     # favor of the single ``roster_reconstructed_note`` caveat.
     roster_reconstructed: bool = False
     roster_reconstructed_note: str | None = None
+    # Of the ``slot_note`` rows, those whom the week's Sleeper status snapshot lists as IR.
+    # None = no flagged rows or no snapshot for them (the generic hint stands); [] = none IR.
+    bench_or_reserve_ir: list[str] | None = None
     lineup: list[BoxPlayer]
 
 

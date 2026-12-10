@@ -454,3 +454,16 @@ def test_current_season_unavailable_off_season(client: TestClient) -> None:
     cur = _data(client, "/v1/seasons/current")
     assert cur == {**cur, "available": False, "reason": "no_current_season"}
     assert cur["latest_results"] == [] and cur["season_id"] is None
+
+
+def test_bench_or_reserve_ir_names_only_snapshot_ir() -> None:
+    # A7: name the `*` rows the week's Sleeper snapshot lists as IR; no snapshot → no guess.
+    from ff_dashboard.analytics.matchups import _bench_or_reserve_ir
+
+    assert _bench_or_reserve_ir([]) is None
+    assert _bench_or_reserve_ir([("A", "IR", False), ("B", None, False)]) is None
+    assert _bench_or_reserve_ir([("B", "ir", True), ("A", "IR", True), ("C", "Out", True)]) == [
+        "A",
+        "B",
+    ]
+    assert _bench_or_reserve_ir([("C", "Questionable", True), ("D", "IR", False)]) == []

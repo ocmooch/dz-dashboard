@@ -47,6 +47,16 @@ function isIR(slot: string | null | undefined): boolean {
 const RESERVE_FLAGS = new Set(["IR", "PUP", "SUS", "NA", "DNR", "COV", "O", "D", "Q"]);
 const IR_HOLD_LABEL = "IR HOLD";
 
+/** Names the `*` rows the week's Sleeper status snapshot lists as IR; "" when there is no snapshot. */
+function irSnapshotText(teams: (BoxTeam | null | undefined)[]): string {
+  const lists = teams.map((t) => t?.bench_or_reserve_ir).filter((l): l is string[] => l != null);
+  if (lists.length === 0) return "";
+  const names = lists.flat();
+  return names.length
+    ? ` The week's Sleeper status snapshot lists ${names.join(", ")} as IR.`
+    : " The week's Sleeper status snapshot lists none of them as IR.";
+}
+
 function contextTone(label: string | null | undefined): string {
   if (label === "DATA") return "border-[color:var(--loss)] text-loss";
   if (label === "INJ" || label === IR_HOLD_LABEL) return "border-[color:var(--warn)] text-[var(--warn)]";
@@ -436,7 +446,7 @@ export function BoxScorePage() {
         <ProvenanceNote>
           {officialPointsNote(data.official_points_source)}
           {[data.home, data.away].some((t) => t?.lineup.some((p) => p.slot_note)) &&
-            ` * ${slotNoteText("bench_or_reserve")}`}
+            ` * ${slotNoteText("bench_or_reserve")}${irSnapshotText([data.home, data.away])}`}
         </ProvenanceNote>
       )}
     </div>

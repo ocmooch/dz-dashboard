@@ -924,6 +924,7 @@ def _team_box(
     statuses = week_status(session, season, week, player_ids, cluster_members)
 
     lineup: list[dict[str, Any]] = []
+    flagged: list[tuple[str | None, str | None, bool]] = []  # slot_note rows (A7)
     starter_points = 0.0
     bench_points = 0.0
     beat_projection_by: float | None = None
@@ -1114,6 +1115,10 @@ def _team_box(
             **badge_fields(status),
         }
         lineup.append(entry)
+        if entry["slot_note"]:
+            flagged.append(
+                (player.name_full, status["sleeper_status"], status["sleeper_as_of"] is not None)
+            )
 
         effective = points if points is not None else 0.0
         if is_starter:
@@ -1169,8 +1174,23 @@ def _team_box(
         else None,
         "roster_reconstructed": roster_reconstructed,
         "roster_reconstructed_note": reconstructed_note(week) if roster_reconstructed else None,
+        "bench_or_reserve_ir": _bench_or_reserve_ir(flagged),
         "lineup": lineup,
     }
+
+
+def _bench_or_reserve_ir(flagged: list[tuple[str | None, str | None, bool]]) -> list[str] | None:
+    """Names of the bench-or-reserve rows the week's Sleeper snapshot lists as IR (A7).
+
+    ``None`` when nothing is flagged or no flagged row has a snapshot: the generic hint
+    stands, never a guess. ``[]`` when the snapshot exists and lists none of them as IR."""
+    if not any(has_snap for _, _, has_snap in flagged):
+        return None
+    return sorted(
+        name
+        for name, raw, has_snap in flagged
+        if has_snap and name and (raw or "").strip().upper() == "IR"
+    )
 
 
 def _provenance_fields(session: Session, m: Matchup) -> dict[str, Any]:
