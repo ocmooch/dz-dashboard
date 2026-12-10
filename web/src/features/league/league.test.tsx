@@ -79,9 +79,19 @@ const TIMELINE = {
             ...CHANGE_DEFAULTS,
             category: "scoring_rules",
             title: "Scoring rule changed",
-            summary: "Receptions: 1 point",
-            before: "Receptions: 1 point per 2 receptions",
-            after: "Receptions: 1 point",
+            summary: "Receptions",
+            before: "1 point per 2 receptions",
+            after: "1 point per reception",
+            source: "derived_from_db",
+            certainty: "verified",
+          },
+          {
+            ...CHANGE_DEFAULTS,
+            category: "scoring_rules",
+            title: "Scoring rule added",
+            summary: "D/ST blocked kicks",
+            before: null,
+            after: "2 points per blocked kick",
             source: "derived_from_db",
             certainty: "verified",
           },
@@ -226,7 +236,12 @@ describe("LeagueHistoryPage", () => {
     expect(await screen.findByText("League Timeline")).toBeInTheDocument();
     // The rich timeline change detail is intact (await the async timeline query).
     expect(await screen.findByText("Scoring rule changed")).toBeInTheDocument();
-    expect(screen.getByText("Receptions: 1 point per 2 receptions")).toBeInTheDocument();
+    // A scoring rule shows its name AND its measured values (H1): never one without the other.
+    expect(screen.getByText("Receptions")).toBeInTheDocument();
+    expect(screen.getByText("1 point per 2 receptions")).toBeInTheDocument();
+    expect(screen.getByText("1 point per reception")).toBeInTheDocument();
+    expect(screen.getByText("D/ST blocked kicks")).toBeInTheDocument();
+    expect(screen.getByText("2 points per blocked kick")).toBeInTheDocument();
     expect(screen.getByText("Dynasty Crew")).toBeInTheDocument();
     expect(screen.getByText("Champion · Slider")).toBeInTheDocument();
   });

@@ -393,6 +393,12 @@ function ChangeRow({ detail }: { detail: LeagueChangeDetail }) {
 
       {isParticipant ? (
         <ParticipantList detail={detail} />
+      ) : detail.category === "scoring_rules" ? (
+        // A rule's summary is only its name; the values (with their unit) are the change itself.
+        <>
+          {brief && <div className="mt-0.5 text-[var(--fs-xs)] text-muted">{brief}</div>}
+          <BeforeAfter before={detail.before} after={detail.after} />
+        </>
       ) : brief ? (
         <div className="mt-0.5 text-[var(--fs-xs)] text-muted">{brief}</div>
       ) : (
