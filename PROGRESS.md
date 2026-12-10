@@ -271,7 +271,7 @@ released v0.7.0 via #165/#166). Items from `docs/reviews/2026-12-sleeper-era-rev
 - L9: left as-is (user decision: nicknames keep their stored casing).
 - Gate: pytest 689, ruff, mypy, no contract drift, format, tsc, vitest 272; live parity re-baselined
   for `/v1/rivalries/insights` (active streaks 33 → 16, intended). e2e not run.
-- Next: PR → `dev`. Not yet done: L1, L3, L5, L6.
+- PR #167 → `dev`. L1, L3, L5, L6 were already fixed on `dev` earlier: the review's Low list is closed.
 
 **Sleeper era D0 — mixed-era fixture + legacy golden snapshots** (`docs/sleeper/02` §D0, `00` §7).
 PLAN session first (`docs/plans/sleeper-d0-*.md`). Settled with the user (2026-11-09): **tests may
