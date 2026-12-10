@@ -1299,6 +1299,8 @@ export interface components {
             is_sacko: boolean;
             /** Conference Name */
             conference_name?: string | null;
+            /** Seed */
+            seed?: number | null;
         };
         /** ByeTeam */
         ByeTeam: {
@@ -1312,6 +1314,8 @@ export interface components {
             owner_name?: string | null;
             /** Conference Name */
             conference_name?: string | null;
+            /** Seed */
+            seed?: number | null;
         };
         /**
          * Capability
@@ -3262,6 +3266,23 @@ export interface components {
              */
             weeks: components["schemas"]["StatusWeek"][];
         };
+        /** PlayoffScenario */
+        PlayoffScenario: {
+            /** Team Id */
+            team_id: number;
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "bye" | "berth";
+            /**
+             * Shared
+             * @default []
+             */
+            shared: components["schemas"]["ScenarioCondition"][];
+            /** Paths */
+            paths: components["schemas"]["ScenarioPath"][];
+        };
         /** PowerRanking */
         PowerRanking: {
             /** Season Id */
@@ -3472,6 +3493,36 @@ export interface components {
             owner_name?: string | null;
             /** Source */
             source?: string | null;
+        };
+        /** ScenarioCondition */
+        ScenarioCondition: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "result" | "stay_ahead" | "outscore";
+            /** Team Id */
+            team_id: number;
+            /** Result */
+            result?: ("win" | "loss") | null;
+            /** Other Id */
+            other_id?: number | null;
+            /** Lead */
+            lead?: number | null;
+            /** By */
+            by?: number | null;
+        };
+        /** ScenarioPath */
+        ScenarioPath: {
+            /** Conditions */
+            conditions: components["schemas"]["ScenarioCondition"][];
+            /** Plausibility */
+            plausibility?: number | null;
+            /**
+             * Long Shot
+             * @default false
+             */
+            long_shot: boolean;
         };
         /** ScheduleGame */
         ScheduleGame: {
@@ -3865,6 +3916,12 @@ export interface components {
             potential_points?: number | null;
             /** Potential Points Official */
             potential_points_official?: number | null;
+            /** Seed */
+            seed?: number | null;
+            /** Seed Range */
+            seed_range?: number[] | null;
+            /** Playoff Status */
+            playoff_status?: ("clinched_bye" | "clinched" | "alive" | "eliminated") | null;
         };
         /** Standings */
         Standings: {
@@ -3891,6 +3948,21 @@ export interface components {
             potential_points_uncertain_weeks: number[];
             /** Division Source */
             division_source?: ("official" | "derived") | null;
+            /** Playoff Field Size */
+            playoff_field_size?: number | null;
+            /** Playoff Bye Count */
+            playoff_bye_count?: number | null;
+            /** Playoff Race Method */
+            playoff_race_method?: ("final" | "exact" | "bounds") | null;
+            /**
+             * Playoff Race Provisional
+             * @default false
+             */
+            playoff_race_provisional: boolean;
+            /** Playoff Race Phase */
+            playoff_race_phase?: ("early" | "open" | "final") | null;
+            /** Playoff Scenarios */
+            playoff_scenarios?: components["schemas"]["PlayoffScenario"][] | null;
         };
         /** StandingsInsightTeam */
         StandingsInsightTeam: {
@@ -4003,6 +4075,8 @@ export interface components {
             metric_label: string;
             /** Metric Value */
             metric_value?: number | null;
+            /** Metric Unit */
+            metric_unit?: ("points" | "count") | null;
             primary_team?: components["schemas"]["TeamRef"] | null;
             secondary_team?: components["schemas"]["TeamRef"] | null;
             primary_owner?: components["schemas"]["OwnerRef"] | null;

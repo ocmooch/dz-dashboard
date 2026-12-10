@@ -92,7 +92,11 @@ export function StoriesPage() {
                     <div>{storySubject(story)}</div>
                     <Stat
                       label={story.metric_label}
-                      value={story.metric_value == null ? "-" : num(Number(story.metric_value), 2)}
+                      value={
+                        story.metric_value == null
+                          ? "-"
+                          : num(Number(story.metric_value), story.metric_unit === "count" ? 0 : 2)
+                      }
                       tone="accent"
                     />
                   </div>

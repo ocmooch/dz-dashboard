@@ -181,16 +181,13 @@ export function HomePage() {
             ) : (
               <DataGap reason="bracket_unavailable" />
             )}
-            <p className="mt-3 text-[var(--fs-xs)] text-faint">
-              Playoff bracket structure is not inferred until the bracket endpoint is proven.
-            </p>
           </div>
         </Card>
 
         <Card>
           <CardHeader
             eyebrow={scorerSeason != null ? `season ${scorerSeason}` : "past season"}
-            title="Top scorers"
+            title="Best single weeks"
           />
           <div className="space-y-2 p-5">
             {scorers.isLoading && <Skeleton className="h-24 w-full" />}
@@ -203,6 +200,7 @@ export function HomePage() {
                 <span className="text-[var(--fs-sm)]">
                   <span className="num text-faint">{i + 1}. </span>
                   {s.name_full}
+                  {s.week != null && <span className="num text-faint"> · wk {s.week}</span>}
                 </span>
                 <span className="num text-accent">{num(s.points)}</span>
               </Link>

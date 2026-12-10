@@ -108,7 +108,7 @@ def get_standings(
     cache: CacheDep,
     through_week: int | None = Query(None, ge=1),
 ) -> Envelope[Standings]:
-    data = compute_standings(session, season_id, through_week)
+    data = compute_standings(session, season_id, through_week, race=True, scenarios=True)
     if data is None:
         raise not_found(f"No season with id {season_id}")
     week = data["through_week"]

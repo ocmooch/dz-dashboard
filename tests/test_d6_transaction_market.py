@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
-from ff_dashboard.analytics.faab_market import faab_bid, season_faab_market, team_failed_bids
+from ff_dashboard.analytics.faab_market import (
+    faab_bid,
+    lost_bid_reason,
+    season_faab_market,
+    team_failed_bids,
+)
 from ff_dashboard.analytics.picks import league_pick_ledger
 from ff_dashboard.analytics.teams import team_trades
 from ff_dashboard.engine import create_readonly_engine
@@ -114,6 +119,19 @@ def test_spend_counts_winning_bids_only(mixed_era_db_path: Path):
         assert [b["bid"] for b in m["top_bids"]] == sorted(
             (b["bid"] for b in m["top_bids"]), reverse=True
         )
+
+
+def test_lost_bid_reason_copy():
+    # The team's own higher bid won the player: say so, not "won by <this team>".
+    assert (
+        lost_bid_reason("anything", superseded_by=12.0, own_win=True)
+        == "Superseded by your $12 bid"
+    )
+    assert lost_bid_reason(None, own_win=True) == "Superseded by your winning bid"
+    roster_full = "Unfortunately, your roster will have too many players after this transaction."
+    assert lost_bid_reason(roster_full) == "Not processed: roster full"
+    assert lost_bid_reason("Some other reason") == "Some other reason"
+    assert lost_bid_reason(None) is None
 
 
 def test_zero_bid_is_a_real_bid():

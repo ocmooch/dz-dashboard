@@ -8,9 +8,10 @@ import { PlayoffsPage } from "./PlayoffsPage";
 const get = vi.fn();
 vi.mock("@/lib/api/client", () => ({ api: { GET: (...args: unknown[]) => get(...args) } }));
 
+const seasonState = vi.hoisted(() => ({ status: undefined as string | undefined }));
 vi.mock("@/app/shell/SeasonContext", () => ({
   useSeasons: () => ({
-    current: { season_id: 1, season_year: 2015, is_scored: false },
+    current: { season_id: 1, season_year: 2015, is_scored: false, status: seasonState.status },
     seasons: [{ season_id: 1, season_year: 2015, is_scored: false }],
     setSeasonId: vi.fn(),
     isLoading: false,
@@ -262,6 +263,17 @@ describe("PlayoffsPage", () => {
     expect(lensLink).toHaveAttribute("href", "/standings?lens=power");
   });
 
+  it("says 'so far' for the power snapshot while the season is in progress", async () => {
+    seasonState.status = "in_progress";
+    try {
+      renderPage();
+      expect(await screen.findByText("Power so far")).toBeInTheDocument();
+      expect(screen.queryByText("Power at playoff entry")).not.toBeInTheDocument();
+    } finally {
+      seasonState.status = undefined;
+    }
+  });
+
   it("marks a legacy bracket as derived", async () => {
     renderPage();
     expect(await screen.findByText("Bracket derived from who played whom.")).toBeInTheDocument();
@@ -312,5 +324,63 @@ describe("PlayoffsPage", () => {
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/matchups/77");
     expect(hrefs).not.toContain("/matchups/null");
+  });
+
+  it("prefixes the BFF seed on bracket and bye names, and only when there is one", async () => {
+    const team = (team_id: number, name: string, seed: number | null) => ({
+      team_id,
+      team_name: name,
+      owner_id: team_id,
+      owner_name: `Owner ${team_id}`,
+      is_winner: false,
+      seed,
+    });
+    const game = (a: ReturnType<typeof team>, b: ReturnType<typeof team>) => ({
+      matchup_id: null,
+      is_playoff: true,
+      is_consolation: false,
+      game_label: null,
+      placement: null,
+      week_pending: false,
+      winner_team_id: null,
+      team_a: a,
+      team_b: b,
+    });
+    const bye = { team_id: 9, team_name: "Bye Team", owner_id: 9, owner_name: "Owner 9", seed: 1 };
+    bracketResponse = {
+      ...BRACKET,
+      source: "official",
+      is_provisional: true,
+      playoff_bracket: {
+        size: 3,
+        bye_teams: [bye],
+        rounds: [
+          {
+            round_num: 1,
+            round_label: "First Round",
+            bye_teams: [bye],
+            games: [game(team(2, "Second", 2), team(3, "Third", 3))],
+          },
+        ],
+      },
+      consolation_bracket: {
+        size: 2,
+        bye_teams: [],
+        rounds: [
+          {
+            round_num: 1,
+            round_label: "Finals",
+            bye_teams: [],
+            games: [game(team(4, "Unseeded A", null), team(5, "Unseeded B", null))],
+          },
+        ],
+      },
+    };
+    renderPage();
+    expect(await screen.findByText("(2) Second")).toBeInTheDocument();
+    expect(screen.getByText("(3) Third")).toBeInTheDocument();
+    expect(screen.getAllByText("(1) Bye Team").length).toBeGreaterThan(0);
+    expect(screen.getByText("Unseeded A")).toBeInTheDocument();
+    expect(screen.queryByText(/\(\d\) Unseeded/)).toBeNull();
   });
 });

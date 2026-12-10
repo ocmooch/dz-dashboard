@@ -9,6 +9,7 @@ import {
   isRendered,
   officialPointsNote,
   provenanceText,
+  eraStandingsCoverage,
   scoringEraText,
   slotNoteText,
   tradeAssetsText,
@@ -168,5 +169,13 @@ describe("cross-era aggregation copy (D4)", () => {
     expect(draftTypeLabel("snake")).toBe("Snake draft");
     expect(draftTypeLabel(null)).toBeNull();
     expect(draftTypeLabel("mystery")).toBeNull();
+  });
+});
+
+describe("eraStandingsCoverage", () => {
+  it("marks Sleeper seasons official and NFL.com seasons reconstructed", () => {
+    expect(eraStandingsCoverage("sleeper", false).status).toBe("official");
+    expect(eraStandingsCoverage("nfl_com", true).status).toBe("reconstructed");
+    expect(eraStandingsCoverage("nfl_com", false)).toMatchObject({ status: "pending", tone: "loss" });
   });
 });

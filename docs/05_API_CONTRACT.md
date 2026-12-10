@@ -175,6 +175,7 @@ in each plan (`docs/plans/sleeper-d*.md`).
 | `aggregation_note`, `scoring_era`, `scoring_era_count`, `draft_type` | D4 | cross-season payloads say what they include; records/stories name the scoring era |
 | `/v1/seasons/{id}/bracket` `source`, `is_provisional`, game `placement` / `week_pending` | D5 | official Sleeper brackets in the existing shape; legacy stays derived |
 | Standings potential points, `division_source` | D5 | every era (+ Sleeper `ppts` cross-check) |
+| Standings rows `seed` / `seed_range` / `playoff_status`; `playoff_field_size`, `playoff_bye_count`, `playoff_race_method` (`final`/`exact`/`bounds`), `playoff_race_provisional`, `playoff_race_phase` (`early`/`open`/`final`), `playoff_scenarios` (`PlayoffScenario`: `team_id`, `goal`, `shared`, `paths[{conditions, plausibility, long_shot}]`); bracket `BracketTeam`/`ByeTeam` `seed` | M3 | playoff race for the current view of Sleeper seasons (null on legacy / as-of views); bracket seeds only when they fit the bracket's structure |
 | `GET /v1/seasons/{id}/faab-market` | D6 | spend, biggest bids, bid wars, lost bids |
 | `GET /v1/league/picks`; team `trades` / `trade_assets`; failed bids | D6 | pick ledger; every asset of a trade |
 | `GET /v1/players/{id}/status?season=` | D7 | week-by-week nflverse report + Sleeper snapshot as of kickoff (7-day cutoff; older = `stale_or_missing_snapshot`) |

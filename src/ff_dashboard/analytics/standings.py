@@ -26,7 +26,15 @@ from ff_dashboard.analytics.historical_team_names import (
     period_team_name,
     period_team_name_by_slot,
 )
-from ff_dashboard.analytics.platform import week_state
+from ff_dashboard.analytics.platform import playoff_field_size, week_state
+from ff_dashboard.analytics.playoff_race import (
+    RaceTeam,
+    playoff_race,
+    playoff_scenarios,
+    race_phase,
+    score_distribution,
+    strip_terms,
+)
 
 if TYPE_CHECKING:
     from ff_pipeline.repository.models import Season
@@ -48,9 +56,17 @@ def _current_streak(results: list[str]) -> dict[str, Any]:
 
 
 def compute_standings(
-    session: Session, season_id: int, through_week: int | None = None
+    session: Session,
+    season_id: int,
+    through_week: int | None = None,
+    *,
+    race: bool = False,
+    scenarios: bool = False,
 ) -> dict[str, Any] | None:
-    """Standings for a season (optionally as-of a week). ``None`` if no season."""
+    """Standings for a season (optionally as-of a week). ``None`` if no season.
+
+    ``race`` adds the M3 playoff race (seeds, status, line) for the current view;
+    ``scenarios`` also adds the Playoff Scenarios paths when the race is ``open``."""
     season = get_season(session, season_id)
     if season is None:
         return None
@@ -111,7 +127,15 @@ def compute_standings(
     )
 
     agg: dict[int, dict[str, Any]] = {
-        t.team_id: {"wins": 0, "losses": 0, "ties": 0, "pf": 0.0, "pa": 0.0, "results": []}
+        t.team_id: {
+            "wins": 0,
+            "losses": 0,
+            "ties": 0,
+            "pf": 0.0,
+            "pa": 0.0,
+            "results": [],
+            "scores": [],
+        }
         for t in teams
     }
     for m in matchups:
@@ -129,6 +153,8 @@ def compute_standings(
             row["results"].append(res)
         row["pf"] += m.team_score or 0.0
         row["pa"] += m.opponent_score or 0.0
+        if m.team_score is not None and m.week <= reg_weeks:
+            row["scores"].append(float(m.team_score))
 
     rows: list[dict[str, Any]] = []
     for team_id, a in agg.items():
@@ -181,6 +207,23 @@ def compute_standings(
 
     tiebreak_caveat = rank_basis == "computed" and season.year < CONSISTENT_TIEBREAK_SINCE
 
+    current_bound = (
+        reg_weeks if weeks["is_final"] else min(reg_weeks, weeks["last_finalized_week"] or 0)
+    )
+    is_current_view = through_week is None or through_week >= current_bound
+    race_fields = _race_fields(
+        session,
+        season,
+        season_id,
+        rows,
+        agg,
+        reg_weeks,
+        upper,
+        weeks["pending_week"],
+        enabled=race and is_current_view,
+        with_scenarios=scenarios,
+    )
+
     return {
         "season_id": season_id,
         "season_year": season.year,
@@ -190,7 +233,88 @@ def compute_standings(
         "rank_basis": rank_basis,
         "tiebreak_caveat": tiebreak_caveat,
         "rows": rows,
+        **race_fields,
     }
+
+
+_NO_RACE: dict[str, Any] = {
+    "playoff_field_size": None,
+    "playoff_bye_count": None,
+    "playoff_race_method": None,
+    "playoff_race_provisional": False,
+    "playoff_race_phase": None,
+    "playoff_scenarios": None,
+}
+
+
+def _race_fields(
+    session: Session,
+    season: Season,
+    season_id: int,
+    rows: list[dict[str, Any]],
+    agg: dict[int, dict[str, Any]],
+    reg_weeks: int,
+    upper: int,
+    pending_week: int | None,
+    *,
+    enabled: bool,
+    with_scenarios: bool,
+) -> dict[str, Any]:
+    """M3 race fields; sets ``seed``/``seed_range``/``playoff_status`` on each row (null = gap)."""
+    for r in rows:
+        r.update({"seed": None, "seed_range": None, "playoff_status": None})
+    field = playoff_field_size(season) if enabled else None
+    if field is None:
+        return dict(_NO_RACE)
+    teams = [
+        RaceTeam(
+            team_id=r["team_id"],
+            wins=r["wins"],
+            losses=r["losses"],
+            ties=r["ties"],
+            points_for=r["points_for"],
+            games_left=max(0, reg_weeks - (r["wins"] + r["losses"] + r["ties"])),
+        )
+        for r in rows
+    ]
+    remaining = _pending_pairings(session, season_id, pending_week, reg_weeks)
+    result = playoff_race(teams, remaining, field)
+    if result is None:
+        return dict(_NO_RACE)
+    for r in rows:
+        r.update(result["teams"][r["team_id"]])
+    method = result["method"]
+    statuses = [v["playoff_status"] for v in result["teams"].values()]
+    phase = race_phase(method, statuses, reg_weeks - upper)
+    paths = None
+    if with_scenarios and phase == "open" and method == "exact":
+        dist = score_distribution([s for a in agg.values() for s in a["scores"]])
+        paths = strip_terms(playoff_scenarios(teams, remaining, field, score_dist=dist))
+    return {
+        "playoff_field_size": field,
+        "playoff_bye_count": result["bye_count"],
+        "playoff_race_method": method,
+        "playoff_race_provisional": method != "final",
+        "playoff_race_phase": phase,
+        "playoff_scenarios": paths,
+    }
+
+
+def _pending_pairings(
+    session: Session, season_id: int, pending_week: int | None, reg_weeks: int
+) -> list[tuple[int, int]] | None:
+    """The pending regular-season week's games (each once); later weeks have no rows yet."""
+    if pending_week is None or pending_week > reg_weeks:
+        return None
+    pairs: set[tuple[int, int]] = set()
+    for m in session.execute(
+        select(Matchup).where(Matchup.season_id == season_id, Matchup.week == pending_week)
+    ).scalars():
+        if m.opponent_team_id is None or not is_pending(m):
+            continue
+        a, b = sorted((int(m.team_id), int(m.opponent_team_id)))
+        pairs.add((a, b))
+    return sorted(pairs)
 
 
 def all_play_index(

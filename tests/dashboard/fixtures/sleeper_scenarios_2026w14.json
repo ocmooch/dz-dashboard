@@ -1,0 +1,66 @@
+{
+  "source": "Sleeper mobile app, League > Standings > Playoff Scenarios; user screenshots 2026-12-10 09:46 local, week 14 pending. Transcribed with team_ids only (public repo).",
+  "season_year": 2026,
+  "pending_week": 14,
+  "field_size": 6,
+  "bye_count": 2,
+  "summary_line": "5 teams can clinch this week",
+  "standings_through_week_13": [
+    {"team_id": 202, "wins": 11, "losses": 2, "points_for": 1747.76},
+    {"team_id": 194, "wins": 9, "losses": 4, "points_for": 1693.22},
+    {"team_id": 195, "wins": 8, "losses": 5, "points_for": 1815.10},
+    {"team_id": 197, "wins": 8, "losses": 5, "points_for": 1733.58},
+    {"team_id": 199, "wins": 8, "losses": 5, "points_for": 1730.32},
+    {"team_id": 200, "wins": 8, "losses": 5, "points_for": 1719.12},
+    {"team_id": 201, "wins": 6, "losses": 7, "points_for": 1538.88},
+    {"team_id": 204, "wins": 5, "losses": 8, "points_for": 1419.96},
+    {"team_id": 193, "wins": 4, "losses": 9, "points_for": 1501.12},
+    {"team_id": 198, "wins": 4, "losses": 9, "points_for": 1475.22},
+    {"team_id": 203, "wins": 4, "losses": 9, "points_for": 1357.56},
+    {"team_id": 196, "wins": 3, "losses": 10, "points_for": 1417.70}
+  ],
+  "pairings_pending_week": [[193, 195], [194, 197], [199, 202], [200, 203], [196, 198], [201, 204]],
+  "standings_badges_visible": {
+    "202": "seed-1 medal (clinched top seed)",
+    "194": "check (clinched playoffs)",
+    "195": "check (clinched playoffs)",
+    "197": "check, partly cut off (clinched playoffs)",
+    "_note": "rows 5-12 were below the fold; not captured"
+  },
+  "condition_kinds": {
+    "result": "team_id's pending-week game result (win|loss); 'self' = the card's team",
+    "stay_ahead": "self's season points_for stays above other's after the week; lead = current gap",
+    "outscore": "self outscores other in the pending week by at least `by`"
+  },
+  "scenarios": [
+    {"team_id": 194, "goal": "bye", "any_of": [[{"result": "win", "team_id": "self"}]]},
+    {"team_id": 195, "goal": "bye", "any_of": [[
+      {"result": "win", "team_id": "self"}, {"result": "loss", "team_id": 194},
+      {"stay_ahead": 197, "lead": 81.52}, {"stay_ahead": 199, "lead": 84.78},
+      {"stay_ahead": 200, "lead": 95.98}, {"stay_ahead": 194, "lead": 121.88}]]},
+    {"team_id": 197, "goal": "bye", "all_of": [{"result": "win", "team_id": "self"}], "any_of": [
+      [{"result": "loss", "team_id": 195}, {"result": "loss", "team_id": 199}, {"result": "loss", "team_id": 200}],
+      [{"result": "loss", "team_id": 195}, {"result": "loss", "team_id": 200}, {"stay_ahead": 199, "lead": 3.26}],
+      [{"result": "loss", "team_id": 195}, {"result": "loss", "team_id": 199}, {"stay_ahead": 200, "lead": 14.46}],
+      [{"result": "loss", "team_id": 199}, {"result": "loss", "team_id": 200}, {"outscore": 195, "by": 81.53}]]},
+    {"team_id": 199, "goal": "bye", "all_of": [
+      {"result": "win", "team_id": "self"}, {"result": "loss", "team_id": 194},
+      {"outscore": 197, "by": 3.27}, {"stay_ahead": 200, "lead": 11.20}, {"stay_ahead": 194, "lead": 37.10}],
+     "any_of": [[{"result": "loss", "team_id": 195}], [{"outscore": 195, "by": 84.79}]]},
+    {"team_id": 200, "goal": "bye", "all_of": [
+      {"result": "win", "team_id": "self"}, {"result": "loss", "team_id": 194},
+      {"outscore": 197, "by": 14.47}, {"stay_ahead": 194, "lead": 25.90}],
+     "any_of": [
+      [{"result": "loss", "team_id": 195}, {"result": "loss", "team_id": 199}],
+      [{"result": "loss", "team_id": 195}, {"outscore": 199, "by": 11.21}],
+      [{"outscore": 195, "by": 95.99}, {"outscore": 199, "by": 11.21}]]}
+  ],
+  "presentation_notes": [
+    "Entry point: a 'Playoff Scenarios' banner atop Standings with a count ('5 teams can clinch this week').",
+    "One card per team that can still change status this week; header = name, record, streak.",
+    "Goal line 'CLINCHES A 1ST-ROUND BYE WITH', then shared conditions joined by bullets, then 'Plus any one of these:' with a numbered list.",
+    "PF tiebreak phrased two ways: 'Stay ahead of X in total points (lead: L)' and 'Outscore X by N+ this week'.",
+    "A 'Show matchups' toggle lists the pending week's games with live scores and win %.",
+    "Decided goals get no card (no berth cards: the field was decided); decided status shows as a badge on the standings row."
+  ]
+}

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Badge, Card, CardHeader, EraMarker, ErrorState, Skeleton, Stat } from "@/design-system";
 import { api } from "@/lib/api/client";
-import { capabilityStateLabel } from "@/lib/platform";
+import { capabilityStateLabel, eraStandingsCoverage } from "@/lib/platform";
 import { qk } from "@/lib/queryKeys";
 
 async function fetchMeta() {
@@ -212,16 +212,23 @@ export function AboutPage() {
                     tone="accent"
                     note={`Seasons without scoring (e.g. one still in progress) render as “not scored”, never as 0 points.`}
                   />
-                  <GapRow
-                    domain="Standings, lineups & matchups"
-                    status={data.coverage.reconstruction_complete ? "reconstructed" : "pending"}
-                    tone={data.coverage.reconstruction_complete ? "win" : "loss"}
-                    note={
-                      data.coverage.reconstruction_complete
-                        ? "Champions, records, and box scores filled by the reconstruction run."
-                        : "Reconstruction still finishing — some seasons show “metadata pending”."
-                    }
-                  />
+                  {((data.platform_eras ?? []).length > 0
+                    ? data.platform_eras
+                    : [{ platform: "nfl_com", label: "NFL.com", start_year: null, end_year: null }]
+                  ).map((era) => {
+                    const years =
+                      era.start_year != null ? ` (${era.start_year}–${era.end_year ?? "present"})` : "";
+                    const row = eraStandingsCoverage(era.platform, data.coverage.reconstruction_complete);
+                    return (
+                      <GapRow
+                        key={era.platform}
+                        domain={`Standings, lineups & matchups — ${era.label}${years}`}
+                        status={row.status}
+                        tone={row.tone}
+                        note={row.note}
+                      />
+                    );
+                  })}
                   <GapRow
                     domain="Player availability (FA / owned)"
                     status={

@@ -192,7 +192,10 @@ def test_no_upset_before_min_games() -> None:
 
 def test_monster_game_matches_team_and_week() -> None:
     ctx = _ctx(
-        monster_team_weeks=[{"team_id": 2, "week": 5, "player_name": "J. Gibbs", "points": 41.6}]
+        monster_team_weeks=[
+            {"rank": 1, "team_id": 2, "week": 5, "player_name": "J. Gibbs", "points": 41.6},
+            {"rank": 2, "team_id": 1, "week": 7, "player_name": "J. Chase", "points": 39.2},
+        ]
     )
     flags = flags_for_game(
         team_a=_side(1, 120.0),
@@ -205,6 +208,22 @@ def test_monster_game_matches_team_and_week() -> None:
     )
     mg = [f for f in flags if f["kind"] == "monster_game"]
     assert len(mg) == 1 and mg[0]["team_id"] == 2
+    assert mg[0]["detail"].endswith("— top performance of the season")
+    # Lower ranks say their place instead of claiming the top spot.
+    mg7 = [
+        f
+        for f in flags_for_game(
+            team_a=_side(1, 120.0),
+            team_b=_side(2, 130.0),
+            winner_team_id=2,
+            margin=10.0,
+            week=7,
+            season_ctx=ctx,
+            week_ctx={},
+        )
+        if f["kind"] == "monster_game"
+    ]
+    assert len(mg7) == 1 and mg7[0]["detail"].endswith("— #2 starter week of the season")
     # A monster week for a team not in this game, or a different week, does not flag.
     assert not flags_for_game(
         team_a=_side(1, 120.0),

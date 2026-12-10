@@ -244,7 +244,7 @@ export function potentialPointsNote(
       : contiguous
         ? `Weeks ${weeks[0]}–${weeks[weeks.length - 1]}`
         : `Weeks ${weeks.join(", ")}`;
-  return `${base} ${span}: an injured-reserve player may sit on the bench, so it can run above ${label}'s figure.`;
+  return `${base} ${span}: an injured-reserve player may sit on the bench, so it can differ slightly from ${label}'s figure.`;
 }
 
 /** Tooltip for the platform's own potential-points figure, a cross-check only. */
@@ -276,6 +276,32 @@ export function tradeSummaryText(trade: {
 }
 
 /** A lost FAAB claim: your bid, and who won it for how much. */
+/** About-page coverage row for one platform era's standings, lineups and matchups:
+ *  Sleeper seasons are official platform data; NFL.com seasons were reconstructed. */
+export function eraStandingsCoverage(
+  platform: string | null | undefined,
+  reconstructionComplete: boolean,
+): { status: string; tone: "win" | "loss"; note: string } {
+  if (platform === "sleeper") {
+    return {
+      status: "official",
+      tone: "win",
+      note: "Official platform data from Sleeper; the current week stays provisional until it is final.",
+    };
+  }
+  return reconstructionComplete
+    ? {
+        status: "reconstructed",
+        tone: "win",
+        note: "Champions, records, and box scores filled by the reconstruction run.",
+      }
+    : {
+        status: "pending",
+        tone: "loss",
+        note: "Reconstruction still finishing — some seasons show “metadata pending”.",
+      };
+}
+
 export function lostBidText(bid: {
   bid?: number | null;
   winning_bid?: number | null;
@@ -295,4 +321,83 @@ export function lostBidText(bid: {
 export function bidMarginText(margin: number | null | undefined): string | null {
   if (margin == null) return null;
   return margin > 0 ? `won by $${margin}` : "tie at the top, settled by waiver order";
+}
+
+// --- M3 playoff race (render only: every figure comes from the BFF) -------------------------
+
+export type ScenarioCondition = components["schemas"]["ScenarioCondition"];
+export type PlayoffStatus = "clinched_bye" | "clinched" | "alive" | "eliminated";
+
+/** Row badge text; `alive` (and a gap) renders nothing. */
+export function playoffStatusLabel(status: PlayoffStatus | null | undefined): string | null {
+  if (status === "clinched_bye") return "Bye clinched";
+  if (status === "clinched") return "Clinched";
+  if (status === "eliminated") return "Eliminated";
+  return null;
+}
+
+/** Tooltip for a seed range; the BFF caps the worst seed at field + 1, meaning "out". */
+export function seedRangeText(range: readonly number[] | null | undefined, field: number | null | undefined) {
+  if (!range || range.length !== 2 || !field) return null;
+  const [best, worst] = range;
+  if (best > field) return "Out of the playoff field";
+  const top = worst > field ? field : worst;
+  const span = best === top ? `Seed ${best}` : `Seed ${best}–${top}`;
+  return worst > field ? `${span} possible, or out` : `${span} possible`;
+}
+
+export const PLAYOFF_LINE_TEXT = "Playoff line";
+export const PLAYOFF_EARLY_TEXT = "Playoff scenarios open as the race takes shape.";
+export const PLAYOFF_EARLY_LOOK_TEXT =
+  "Early look: possible seeds if every remaining game went either way. Wide by design.";
+export const PLAYOFF_SCENARIOS_TITLE = "Playoff scenarios";
+
+/** Footnote under the table while the race counts unfinished games. */
+export function playoffRaceNote(
+  provisional: boolean | null | undefined,
+  method: string | null | undefined,
+  pendingWeek: number | null | undefined,
+): string | null {
+  if (!provisional) return null;
+  const parts: string[] = [];
+  if (pendingWeek != null)
+    parts.push(`Week ${pendingWeek} is awaiting final; the race counts it as still to play.`);
+  parts.push("Seeds are current standings (wins, then points for).");
+  if (method === "bounds") parts.push("Clinched and eliminated are shown only when certain.");
+  return parts.join(" ");
+}
+
+export function scenarioGoalText(goal: string): string {
+  return goal === "bye" ? "Clinches a first-round bye with" : "Clinches a playoff spot with";
+}
+
+/** One condition in Sleeper's phrasing; `nameOf` resolves a team id to its display name. */
+export function scenarioConditionText(
+  c: ScenarioCondition,
+  nameOf: (id: number) => string,
+  selfId?: number,
+): string {
+  if (c.kind === "result") {
+    const res = c.result === "win" ? "win" : "loss";
+    return c.team_id === selfId ? (res === "win" ? "Win" : "Loss") : `${nameOf(c.team_id)} ${res}`;
+  }
+  const other = c.other_id != null ? nameOf(c.other_id) : "?";
+  if (c.kind === "stay_ahead") return `Stay ahead of ${other} in total points (lead: ${c.lead?.toFixed(2)})`;
+  return `Outscore ${other} by ${c.by?.toFixed(2)}+`;
+}
+
+export function plausibilityText(p: number | null | undefined): string | null {
+  if (p == null) return null;
+  if (p < 0.001) return "<0.1%";
+  if (p < 0.01) return `${(p * 100).toFixed(1)}%`;
+  return `${Math.round(p * 100)}%`;
+}
+
+export function longShotText(n: number): string {
+  return n === 1 ? "1 long-shot path" : `${n} long-shot paths`;
+}
+
+/** Bracket card name with its seed, Sleeper-style: "(3) Team". No seed → the name alone. */
+export function seededName(name: string, seed: number | null | undefined): string {
+  return seed != null ? `(${seed}) ${name}` : name;
 }

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { Badge, Card, CardHeader } from "@/design-system";
-import { num } from "@/lib/format";
+import { count, num } from "@/lib/format";
 
 // The /story bundle is intentionally loose on the wire: each superlative is its
 // own rich, deep-linkable object or null when it doesn't clear its bar. The
@@ -174,18 +174,18 @@ export function ManagerStory({ story }: { story: OwnerStoryData }) {
         {lucky && (
           <Tile eyebrow="Luckiest season">
             {lucky.season_year} — the schedule gave them{" "}
-            <span className="num text-win">{num(lucky.luck_delta)}</span> wins
+            <span className="num text-win">{count(lucky.luck_delta)}</span> wins
             <div className="num mt-0.5 text-[var(--fs-sm)] text-muted">
-              {num(lucky.actual_wins)} actual vs {num(lucky.expected_wins)} expected
+              {count(lucky.actual_wins)} actual vs {count(lucky.expected_wins)} expected
             </div>
           </Tile>
         )}
         {robbed && (
           <Tile eyebrow="Robbed">
             {robbed.season_year} — the schedule cost them{" "}
-            <span className="num text-loss">{num(Math.abs(robbed.luck_delta))}</span> wins
+            <span className="num text-loss">{count(Math.abs(robbed.luck_delta))}</span> wins
             <div className="num mt-0.5 text-[var(--fs-sm)] text-muted">
-              {num(robbed.actual_wins)} actual vs {num(robbed.expected_wins)} expected
+              {count(robbed.actual_wins)} actual vs {count(robbed.expected_wins)} expected
             </div>
           </Tile>
         )}
