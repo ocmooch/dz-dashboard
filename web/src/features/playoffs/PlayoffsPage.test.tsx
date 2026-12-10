@@ -8,9 +8,10 @@ import { PlayoffsPage } from "./PlayoffsPage";
 const get = vi.fn();
 vi.mock("@/lib/api/client", () => ({ api: { GET: (...args: unknown[]) => get(...args) } }));
 
+const seasonState = vi.hoisted(() => ({ status: undefined as string | undefined }));
 vi.mock("@/app/shell/SeasonContext", () => ({
   useSeasons: () => ({
-    current: { season_id: 1, season_year: 2015, is_scored: false },
+    current: { season_id: 1, season_year: 2015, is_scored: false, status: seasonState.status },
     seasons: [{ season_id: 1, season_year: 2015, is_scored: false }],
     setSeasonId: vi.fn(),
     isLoading: false,
@@ -260,6 +261,17 @@ describe("PlayoffsPage", () => {
     expect(await screen.findByText("Power at playoff entry")).toBeInTheDocument();
     const lensLink = screen.getByText(/week-by-week lens/i).closest("a");
     expect(lensLink).toHaveAttribute("href", "/standings?lens=power");
+  });
+
+  it("says 'so far' for the power snapshot while the season is in progress", async () => {
+    seasonState.status = "in_progress";
+    try {
+      renderPage();
+      expect(await screen.findByText("Power so far")).toBeInTheDocument();
+      expect(screen.queryByText("Power at playoff entry")).not.toBeInTheDocument();
+    } finally {
+      seasonState.status = undefined;
+    }
   });
 
   it("marks a legacy bracket as derived", async () => {

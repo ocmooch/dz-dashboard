@@ -245,14 +245,44 @@ def team_failed_bids(session: Session, team_id: int) -> list[dict[str, Any]]:
         if _tid(c) != team_id or not is_failed_claim(c):
             continue
         w = winners.get((int(c.effective_week or 0), int(c.player_id or 0)))
+        # The team's own higher bid on the same player won: not a loss to anyone else.
+        own_win = w is not None and _tid(w) == team_id
+        winning_bid = faab_bid(w.extra_data) if w is not None else None
         out.append(
             {
                 "week": c.effective_week,
                 "player": refs.player(c.player_id),
                 "bid": faab_bid(c.extra_data),
-                "failure_reason": (c.extra_data or {}).get("failure_reason"),
-                "winner": refs.team(_tid(w)) if w is not None else None,
-                "winning_bid": faab_bid(w.extra_data) if w is not None else None,
+                "failure_reason": lost_bid_reason(
+                    (c.extra_data or {}).get("failure_reason"),
+                    superseded_by=winning_bid if own_win else None,
+                    own_win=own_win,
+                ),
+                "winner": refs.team(_tid(w)) if w is not None and not own_win else None,
+                "winning_bid": winning_bid if not own_win else None,
             }
         )
     return out
+
+
+# Sleeper's raw failure messages → plain league-member copy. Unknown messages pass through.
+_FAILURE_COPY = {
+    "unfortunately, your roster will have too many players after this transaction.": (
+        "Not processed: roster full"
+    ),
+}
+
+
+def lost_bid_reason(
+    raw: str | None, *, superseded_by: float | None = None, own_win: bool = False
+) -> str | None:
+    """The display reason for a lost claim: the team's own winning bid first, then a mapped
+    (or passed-through) platform message."""
+    if own_win:
+        if superseded_by is None:
+            return "Superseded by your winning bid"
+        amount = int(superseded_by) if float(superseded_by).is_integer() else superseded_by
+        return f"Superseded by your ${amount} bid"
+    if raw is None:
+        return None
+    return _FAILURE_COPY.get(raw.strip().lower(), raw)

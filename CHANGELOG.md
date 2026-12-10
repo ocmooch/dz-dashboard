@@ -4,6 +4,28 @@ Reverse-chronological history for completed passes, audits, and notable data-reg
 Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organized records see
 `docs/archive/COMPLETED_WORK.md` (all finished work) and `docs/ACTIVE_WORK.md` (all remaining work).
 
+## 2026-12-10 — Sleeper-era review fixes (#158–#162, → `dev`)
+
+Findings and plan: `docs/reviews/2026-12-sleeper-era-review.md`, `docs/plans/sleeper-era-review-fixes.md` (#158).
+Verified together on the real DB (all four branches merged locally) with a full click-through; e2e 27/27.
+
+- **H1 Timeline scoring-rule diff** (#159): rules compare by value, not `raw_text`, so the move to
+  Sleeper no longer shows 6 false "major" changes (`sleeper:def_td`), and nothing is cut off at 8
+  (2026 shows its 7 real additions). Every rule row names its stat and states its unit
+  ("1 point per 2 receptions → 1 point per reception", "D/ST points allowed: 1–6 · 7 points per
+  game"); scoring rows show the name and the before → after values together.
+- **H2 Player page pending week** (#160): the unfinished Sleeper week is left out of a player's
+  weeks and season total (was a fake 0 / "did not play").
+- **H3 + L6 Matchups default week** (#161): with no `?week`, opens on the current week (in progress)
+  or the season's last week; empty playoff weeks point to the Playoffs page.
+- **Copy pass** (#162): Home "Best single weeks" with week numbers (M1); top-3 starter-week flags
+  ranked (M2); potential-points note direction-neutral (M4); Draft hides only the Sleeper
+  placeholder team name (M5); stale Home line removed, About sources era-aware (M6); whole-number
+  counts and no "-0.00" (L1); in-progress season copy on Standings/Playoffs (L3); clearer lost-bid
+  reasons on the Team page (L5).
+- Not done: M3 (playoff-race clinch/eliminate, needs its own plan), L2/L4 (optional polish), L7–L9;
+  the M4 swap to Sleeper's own `ppts` figure is the user's call.
+
 ## 2026-12-09 — Release v0.6.2 (dev → main promotion) + danger-zone v2.0.9
 
 - **`uv.lock` on `ff-pipeline` 2.0.9** (#155): danger-zone v2.0.9 ships the Sleeper bye,

@@ -244,7 +244,7 @@ export function potentialPointsNote(
       : contiguous
         ? `Weeks ${weeks[0]}–${weeks[weeks.length - 1]}`
         : `Weeks ${weeks.join(", ")}`;
-  return `${base} ${span}: an injured-reserve player may sit on the bench, so it can run above ${label}'s figure.`;
+  return `${base} ${span}: an injured-reserve player may sit on the bench, so it can differ slightly from ${label}'s figure.`;
 }
 
 /** Tooltip for the platform's own potential-points figure, a cross-check only. */
@@ -276,6 +276,32 @@ export function tradeSummaryText(trade: {
 }
 
 /** A lost FAAB claim: your bid, and who won it for how much. */
+/** About-page coverage row for one platform era's standings, lineups and matchups:
+ *  Sleeper seasons are official platform data; NFL.com seasons were reconstructed. */
+export function eraStandingsCoverage(
+  platform: string | null | undefined,
+  reconstructionComplete: boolean,
+): { status: string; tone: "win" | "loss"; note: string } {
+  if (platform === "sleeper") {
+    return {
+      status: "official",
+      tone: "win",
+      note: "Official platform data from Sleeper; the current week stays provisional until it is final.",
+    };
+  }
+  return reconstructionComplete
+    ? {
+        status: "reconstructed",
+        tone: "win",
+        note: "Champions, records, and box scores filled by the reconstruction run.",
+      }
+    : {
+        status: "pending",
+        tone: "loss",
+        note: "Reconstruction still finishing — some seasons show “metadata pending”.",
+      };
+}
+
 export function lostBidText(bid: {
   bid?: number | null;
   winning_bid?: number | null;

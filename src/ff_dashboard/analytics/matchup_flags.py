@@ -118,13 +118,19 @@ def _top_starter_weeks(
     ).all()
     return [
         {
+            "rank": rank,
             "team_id": int(r.team_id),
             "week": int(r.week),
             "player_name": r.name_full,
             "points": round(float(r.points), 2),
         }
-        for r in rows
+        for rank, r in enumerate(rows, start=1)
     ]
+
+
+def _monster_rank_text(rank: int) -> str:
+    """Rank 1 is *the* top performance; the rest of the top-N say their place."""
+    return "top performance of the season" if rank == 1 else f"#{rank} starter week of the season"
 
 
 def week_score_context(session: Session, season_id: int, week: int) -> dict[int, float]:
@@ -301,7 +307,7 @@ def flags_for_game(
                     "Monster game",
                     "win",
                     team_id=mw["team_id"],
-                    detail=f"{mw['player_name']} {_n(mw['points'])} — top performance of the season",
+                    detail=f"{mw['player_name']} {_n(mw['points'])} — {_monster_rank_text(mw['rank'])}",
                 )
             )
 

@@ -4003,6 +4003,8 @@ export interface components {
             metric_label: string;
             /** Metric Value */
             metric_value?: number | null;
+            /** Metric Unit */
+            metric_unit?: ("points" | "count") | null;
             primary_team?: components["schemas"]["TeamRef"] | null;
             secondary_team?: components["schemas"]["TeamRef"] | null;
             primary_owner?: components["schemas"]["OwnerRef"] | null;

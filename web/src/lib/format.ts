@@ -7,10 +7,19 @@ export function record(wins: number, losses: number, ties: number): string {
 
 export function num(value: number | null | undefined, dp = 2): string {
   if (value === null || value === undefined) return "—";
-  return value.toLocaleString("en-US", {
+  // A value that rounds to zero prints as "0.00", never "-0.00".
+  const shown = Number(value.toFixed(dp)) === 0 ? 0 : value;
+  return shown.toLocaleString("en-US", {
     minimumFractionDigits: dp,
     maximumFractionDigits: dp,
   });
+}
+
+/** Like `num`, but a whole number (a count of games, wins, names) prints without decimals. */
+export function count(value: number | null | undefined, dp = 2): string {
+  if (value === null || value === undefined) return "—";
+  // Judge wholeness after rounding, so float noise (3.0000001) still reads "3".
+  return num(value, Number.isInteger(Number(value.toFixed(dp))) ? 0 : dp);
 }
 
 export function pct(value: number | null | undefined): string {

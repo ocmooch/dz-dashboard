@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DraftPage } from "./DraftPage";
+import { DraftPage, pickTeamSubtitle } from "./DraftPage";
 
 // The SPA reaches data only through the generated client; mocking it keeps these
 // as pure presentation tests — no network, no business logic under test.
@@ -598,5 +598,17 @@ describe("DraftPage", () => {
     expect(await screen.findByText("Pick ledger")).toBeInTheDocument();
     expect(await screen.findByText("2027 R2")).toBeInTheDocument();
     expect(screen.getAllByText("Goose").length).toBeGreaterThan(0);
+  });
+});
+
+describe("pickTeamSubtitle", () => {
+  it("hides only Sleeper's default \"<owner>'s Team\" name", () => {
+    expect(pickTeamSubtitle({ owner_name: "Maverick", team_name: "maverick's team" })).toBeNull();
+    // A real team name that contains the owner's name still shows.
+    expect(pickTeamSubtitle({ owner_name: "Maverick", team_name: "Maverick Mayhem" })).toBe(
+      "Maverick Mayhem",
+    );
+    expect(pickTeamSubtitle({ owner_name: "Maverick", team_name: "Top Gun" })).toBe("Top Gun");
+    expect(pickTeamSubtitle({ owner_name: null, team_name: "Top Gun" })).toBeNull();
   });
 });

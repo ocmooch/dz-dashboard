@@ -1132,6 +1132,7 @@ def league_stories(session: Session) -> dict[str, Any]:
                 "matchup_id": blowout.matchup_id,
                 "metric_label": "Margin",
                 "metric_value": round(abs(blowout.team_score - blowout.opponent_score), 2),
+                "metric_unit": "points",
                 "primary_team": _team_ref(teams.get(winner_id), owners),
                 "secondary_team": _team_ref(teams.get(loser_id), owners),
                 "caveat": None,
@@ -1158,6 +1159,7 @@ def league_stories(session: Session) -> dict[str, Any]:
                 "matchup_id": None,
                 "metric_label": "Losses by 5 or fewer",
                 "metric_value": losses,
+                "metric_unit": "count",
                 "primary_owner": {"owner_id": owner_id, "display_name": owners.get(owner_id)},
                 "caveat": "Regular-season and postseason games are included when present.",
             }
@@ -1171,6 +1173,7 @@ def league_stories(session: Session) -> dict[str, Any]:
                 "reason": "no_close_losses",
                 "metric_label": "Losses by 5 or fewer",
                 "metric_value": None,
+                "metric_unit": "count",
                 "caveat": None,
             }
         )
@@ -1202,6 +1205,7 @@ def league_stories(session: Session) -> dict[str, Any]:
                     "matchup_id": second_matchup,
                     "metric_label": "Losing score",
                     "metric_value": round(second_score, 2),
+                    "metric_unit": "points",
                     "primary_team": _team_ref(teams.get(second_team), owners),
                     "secondary_team": _team_ref(teams.get(high_team), owners),
                     "caveat": f"Lost to the weekly high score by {margin:.2f}.",
@@ -1216,6 +1220,7 @@ def league_stories(session: Session) -> dict[str, Any]:
             "reason": "no_second_highest_score_loss",
             "metric_label": "Losing score",
             "metric_value": None,
+            "metric_unit": "points",
             "caveat": None,
         }
     )
@@ -1243,6 +1248,7 @@ def league_stories(session: Session) -> dict[str, Any]:
             "reason": None if hall else "no_repeated_team_names",
             "metric_label": "Repeated names",
             "metric_value": len(hall) if hall else None,
+            "metric_unit": "count",
             "items": hall,
             "caveat": "Counts season-scoped team names, not durable manager identity.",
         }

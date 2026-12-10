@@ -190,6 +190,18 @@ function SuperlativeChip({ label, tone }: Superlative) {
   );
 }
 
+/** The team name under the owner, hidden only when it is Sleeper's default
+ *  `"<owner>'s Team"` (case-insensitive) — a real name that merely contains the owner's still shows. */
+export function pickTeamSubtitle(pick: {
+  team_name?: string | null;
+  owner_name?: string | null;
+}): string | null {
+  // No owner: the team name is already the headline label.
+  if (!pick.team_name || !pick.owner_name) return null;
+  if (pick.team_name.toLowerCase() === `${pick.owner_name}'s team`.toLowerCase()) return null;
+  return pick.team_name;
+}
+
 /** One board cell. The identity line — pick #, player, position · NFL team, owner —
  *  is persistent across every view; only the metric beneath it changes with `view`,
  *  so the whole board can be scanned through one lens at a time without crowding. */
@@ -205,10 +217,7 @@ function PickCell({
   superlative?: Superlative;
 }) {
   const ownerLabel = pick.owner_name ?? pick.team_name ?? "—";
-  const teamSub =
-    pick.team_name && pick.owner_name && !pick.team_name.toLowerCase().includes(pick.owner_name.toLowerCase())
-      ? pick.team_name
-      : null;
+  const teamSub = pickTeamSubtitle(pick);
   const posTeam = pick.nfl_team ? `${pick.position ?? "—"} · ${pick.nfl_team}` : (pick.position ?? "—");
 
   return (
