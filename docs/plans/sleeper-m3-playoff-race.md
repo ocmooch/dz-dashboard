@@ -41,6 +41,54 @@ time-critical job (against the retroactive-capture preference). So the compariso
 transcript of the Sleeper page, recorded with `team_id`s only (no names, public repo), becomes the
 known-answer fixture in §6.
 
+The user saved the week-14 page as **mobile screenshots** (2026-12-10). The view exists only in the
+mobile app, not on the desktop site. Expect it to be transient: it may be redesigned, moved or
+dropped in a later season. So nothing in the dashboard depends on it. It is a reference only, and its
+absence renders nothing.
+
+### 0.2 Sleeper's seeding is already captured (bracket = standings-as-bracket)
+
+The app also shows standings as a bracket with the current seeds. That is the public
+`winners_bracket` / `losers_bracket` payload, which the Wednesday capture already stores (Sleeper
+regenerates it with the current seeds until week 15). Checked on the 2026-12-09 capture: the
+positions match our wins-then-PF order exactly.
+
+- Winners: round-2 `t1` of match 3 = seed 1, match 4 = seed 2 (the byes). Round 1 = 4 v 5 and 6 v 3.
+- Losers: the same template for 7th–12th.
+
+Use: a **seed cross-check that runs itself.** Each captured pre-playoff bracket must agree with our
+`seed`s. Test it on the fixture, plus a live check in VERIFY. Read the positions from
+`playoff_brackets` (`team1_from` / `team2_from` say which slot is a bye). Don't hardcode one
+template: derive the seed of a bye slot and a round-1 slot from the bracket structure, so 4-, 6- and
+8-team fields all work.
+
+Gap: `playoff_brackets` holds only the latest bracket (unique per match). The raw store is
+content-addressed, so each changed weekly bracket survives there. A per-capture **seeding history**
+(seeds as of each week, straight from Sleeper) would be an upstream additive read. Log it in
+`ACTIVE_WORK.md` as a danger-zone ask; M3 doesn't need it.
+
+### 0.3 Automating the Scenarios reference (separate upstream spike, not part of M3)
+
+The goal is to pull the mobile view without relying on someone remembering screenshots. Options,
+best first:
+
+1. **Find the app's endpoint once.** Proxy the phone through `mitmproxy` on the LAN for one session
+   of opening Playoff Scenarios (the user's phone, so the user's hands), and record the request. If
+   it is a plain HTTPS/GraphQL call, the **existing Wednesday capture** fetches it best-effort for
+   active seasons: raw stored, never blocking, absent means "not captured". That adds no
+   time-critical job, because the Wednesday after week N−1 finalizes is exactly when the view exists.
+   - **Risks:** the app may pin certificates (then discovery fails, and we stop there). It probably
+     needs the user's session token (a secret to store, and it expires). The schema can change
+     without notice. Using a private API may be against Sleeper's terms, so the user should check
+     them before step 1. It is their own league's data, read-only, once a week.
+2. Android emulator + the app + UI-text dump (uiautomator/Appium) on a schedule. It works around
+   certificate pinning, but it is heavy and breaks on every redesign. Not recommended.
+3. Fallback, always available: screenshots, transcribed with ids only.
+
+Recommendation: our engine is the product, and it is fully automated from public data. The bracket
+(§0.2) automates the seed check. Option 1 is worth one time-boxed spike, after the user checks the
+terms. Without it, one transcription per season (week N−1) stays the scenarios oracle.
+
 ## 1. Scope
 
 Hard requirements (from the review):
@@ -202,9 +250,8 @@ noise. Speculation waits. The BFF emits `playoff_race_phase: "early" | "open" | 
 | `final` | regular season final | line, final seeds, the badges (all decided). No scenarios panel. |
 
 - The badge rule is unchanged: a status shows only when it is proven, in every phase.
-- "≤ 2 weeks" is my default, from two facts: Sleeper showed its view at 1 week left, and the user
-  expects curiosity around weeks 13–14. The first clinch or elimination opens it earlier when the
-  race is lopsided. **Confirm with the user in BUILD.**
+- "≤ 2 weeks", or the first clinch or elimination: **confirmed by the user (2026-12-10).** Sleeper
+  showed its view at 1 week left; the user expects curiosity around weeks 13–14.
 - Exact scenarios with 2 weeks left need week 15's pairings too. Our capture stores only weeks up to
   the current one. If Sleeper's matchups endpoint returns future pairings, upstream could store
   them; that is a danger-zone ask, so log it in `ACTIVE_WORK.md` and don't block on it. Until then, a
@@ -235,6 +282,8 @@ noise. Speculation waits. The BFF emits `playoff_race_phase: "early" | "open" | 
   team's status and every listed scenario. Any disagreement is investigated, not tuned away: it is
   our bug, or a Sleeper rule we haven't modelled (for example its points-for tiebreak). Capture the
   page **before the 2026-12-16 capture**: it disappears once week 14 is final.
+- Bracket seed cross-check (§0.2): seeds from `playoff_brackets` slot structure == our `seed`s on the
+  fixture; a 4- and 8-team synthetic bracket derive correctly.
 - Phase gate: `early` / `open` / `final` transitions (a lopsided race opens early; a close race opens
   at ≤ 2 weeks; a final season is `final`; legacy is `null`).
 - Route/contract: extend `tests/test_d5_brackets.py` (decided fixture: final seeds, round-1
