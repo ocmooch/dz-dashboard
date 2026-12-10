@@ -353,8 +353,8 @@ def test_rule_diff_added_rule_label_has_no_machine_key() -> None:
     change = changes[0]
     assert change["title"] == "Scoring rule added"
     assert "sleeper:" not in str(change)
-    assert "Blocked kicks" in str(change["summary"])
-    assert change["after"] == "2 points each"
+    assert change["summary"] == "D/ST blocked kicks"
+    assert change["after"] == "2 points per blocked kick"
 
 
 def test_rule_diff_reports_value_change_with_prose_name() -> None:
@@ -363,9 +363,53 @@ def test_rule_diff_reports_value_change_with_prose_name() -> None:
     changes = _rule_diff(prior, current)
     assert len(changes) == 1
     assert changes[0]["title"] == "Scoring rule changed"
-    assert changes[0]["summary"] == "Touchdowns"
-    assert changes[0]["before"] == "Touchdowns: 6 points"
-    assert changes[0]["after"] == "4 points each"
+    assert changes[0]["summary"] == "Passing TDs"
+    assert changes[0]["before"] == "6 points per passing TD"
+    assert changes[0]["after"] == "4 points per passing TD"
+
+
+def test_rule_values_state_their_unit() -> None:
+    """Every value says what it is measured per: a stat unit, a yardage step, or a game."""
+    from ff_dashboard.analytics.league_history import ScoringRule, _fmt_rule_value, _rule_label
+
+    def rule(stat_key: str, *, category: str = "passing", **kw: float | None) -> ScoringRule:
+        base: dict[str, float | None] = {
+            "points_per_unit": None,
+            "unit_size": None,
+            "threshold_min": 0.0,
+            "threshold_max": None,
+            "flat_points": None,
+        }
+        base.update(kw)
+        return ScoringRule(season_id=1, category=category, stat_key=stat_key, raw_text="x", **base)
+
+    receptions_half = rule("receptions", category="receiving", points_per_unit=1.0, unit_size=2.0)
+    assert _fmt_rule_value(receptions_half) == "1 point per 2 receptions"
+    receptions_full = rule("receptions", category="receiving", points_per_unit=1.0, unit_size=1.0)
+    assert _fmt_rule_value(receptions_full) == "1 point per reception"
+    yards = rule("passing_yards", points_per_unit=1.0, unit_size=25.0)
+    assert _fmt_rule_value(yards) == "1 point per 25 passing yards"
+    bonus = rule("passing_yards", threshold_min=300.0, threshold_max=399.0, flat_points=1.0)
+    assert (_rule_label(bonus), _fmt_rule_value(bonus)) == (
+        "Passing yards bonus: 300\u2013399 yds",
+        "1 point per game",
+    )
+    shutout = rule(
+        "points_allowed", category="defense", threshold_min=0.0, threshold_max=0.0, flat_points=10.0
+    )
+    assert (_rule_label(shutout), _fmt_rule_value(shutout)) == (
+        "D/ST points allowed: 0",
+        "10 points per game",
+    )
+    long_rush = rule(
+        "rushing_attempts_40_plus", category="rushing", points_per_unit=1.0, unit_size=1.0
+    )
+    assert (_rule_label(long_rush), _fmt_rule_value(long_rush)) == (
+        "40+ yd rush bonus",
+        "1 point per rush of 40+ yds",
+    )
+    unknown = rule("mystery_stat", points_per_unit=2.0, unit_size=1.0)
+    assert _fmt_rule_value(unknown) == "2 points per mystery stat"
 
 
 def test_rule_diff_returns_every_change_untruncated() -> None:
