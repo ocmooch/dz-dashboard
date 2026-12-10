@@ -276,12 +276,24 @@ noise. Speculation waits. The BFF emits `playoff_race_phase: "early" | "open" | 
 - Unit: `tests/dashboard/test_playoff_race.py` (§2, 1–10), plus a `playoff_field_size` /
   `bye_count` test.
 - **Sleeper cross-check (the accuracy oracle):** the user's transcript of Sleeper's Playoff
-  Scenarios page for 2026 week 14 (and its standings clinch/elimination flags), anonymized to
-  `team_id`s, goes in `tests/dashboard/fixtures/sleeper_scenarios_2026w14.json`. A test feeds the
-  §0 standings + pairings to `playoff_race` / `playoff_scenarios` and must match Sleeper on every
-  team's status and every listed scenario. Any disagreement is investigated, not tuned away: it is
-  our bug, or a Sleeper rule we haven't modelled (for example its points-for tiebreak). Capture the
-  page **before the 2026-12-16 capture**: it disappears once week 14 is final.
+  Scenarios page for 2026 week 14 is **transcribed (2026-12-10)** in
+  `tests/dashboard/fixtures/sleeper_scenarios_2026w14.json`: standings, pairings, visible badges,
+  every scenario, and presentation notes, with `team_id`s only. Teams were matched to ids by the
+  PF figures Sleeper prints (every "lead" equals our PF gap to the cent).
+  **Verified in the PLAN session** with a 400k-sample simulation of week-14 scores:
+  - **Every Sleeper path is sufficient** under our model (wins, then season PF; top 2 = byes):
+    0 counterexamples. This confirms the tiebreak and the bye count.
+  - **Sleeper's list is not exhaustive.** Our model finds byes in cases no listed path covers.
+    For example, 195's only card requires staying ahead of 200 in PF even when 200 loses (and so
+    can't tie). Sleeper shows a short, curated set of sufficient paths, ignores game ties, and
+    resolves PF ties at 0.01 ("by 81.53+" against a lead of 81.52).
+  - So the oracle test asserts: (a) every Sleeper path implies the goal in our engine; (b) the badges
+    match (202 top seed; 194/195/197 clinched; the 5 teams that can clinch a bye = our undecided
+    bye goals); (c) each of our condition sets is minimal. It does **not** assert equality with
+    Sleeper's list: our engine is allowed to be more complete. Port the simulation as a property test
+    (seeded, ~20k samples, so it runs quickly).
+  - Presentation takeaway: show Sleeper-like short paths first (fewest conditions), and the full list
+    behind "All paths".
 - Bracket seed cross-check (§0.2): seeds from `playoff_brackets` slot structure == our `seed`s on the
   fixture; a 4- and 8-team synthetic bracket derive correctly.
 - Phase gate: `early` / `open` / `final` transitions (a lopsided race opens early; a close race opens
