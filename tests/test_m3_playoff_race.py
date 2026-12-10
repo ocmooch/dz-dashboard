@@ -50,8 +50,10 @@ def test_in_progress_season_bounds_early(mixed_client: TestClient, mixed_era_db_
     assert d["playoff_scenarios"] is None
     seeds = [r["seed"] for r in d["rows"]]
     assert seeds == [1, 2, 3, 4, 5, 6, None, None, None, None, None, None]
-    assert all(r["seed_range"] is None for r in d["rows"])
     assert {r["playoff_status"] for r in d["rows"]} == {"alive"}
+    for r in d["rows"]:  # bounds ranges: wide, never excluding the current seed
+        lo, hi = r["seed_range"]
+        assert lo <= (r["seed"] or 7) <= hi
 
 
 def test_earlier_week_view_has_no_race(mixed_client: TestClient, mixed_era_db_path: Path) -> None:

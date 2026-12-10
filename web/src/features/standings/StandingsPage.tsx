@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -23,10 +23,21 @@ import {
 } from "@/design-system";
 import { PowerTable } from "@/features/power/PowerTable";
 import { usePower, usePowerTimeline } from "@/features/power/usePower";
+import {
+  EarlyLook,
+  PlayoffScenariosPanel,
+  PlayoffStatusBadge,
+  SeedCell,
+} from "@/features/standings/PlayoffRace";
 import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema.d.ts";
 import { count, num, ordinal, pct, teamAvatarUrl } from "@/lib/format";
-import { officialPotentialText, potentialPointsNote } from "@/lib/platform";
+import {
+  officialPotentialText,
+  PLAYOFF_LINE_TEXT,
+  playoffRaceNote,
+  potentialPointsNote,
+} from "@/lib/platform";
 import { qk } from "@/lib/queryKeys";
 import { toRankFlow } from "@/lib/rankflow";
 
@@ -347,6 +358,11 @@ export function StandingsPage() {
                     <thead>
                       <tr>
                         <th>#</th>
+                        {data.playoff_field_size != null && (
+                          <th className="dz-num" title="Playoff seed (current standings)">
+                            Seed
+                          </th>
+                        )}
                         <th>Team</th>
                         <th className="dz-num">Record</th>
                         <th className="dz-num">Win%</th>
@@ -360,44 +376,78 @@ export function StandingsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.rows.map((r) => (
-                        <tr key={r.team_id}>
-                          <td className="num text-faint">{r.rank}</td>
-                          <td>
-                            <Link to={`/teams/${r.team_id}`} className="hover:text-accent">
-                              <Chip
-                                name={r.team_name ?? r.owner_name}
-                                sub={r.owner_name ?? undefined}
-                                avatarUrl={teamAvatarUrl(r.team_id)}
-                              />
-                            </Link>
-                          </td>
-                          <td className="dz-num">
-                            <RecordLine wins={r.wins} losses={r.losses} ties={r.ties} />
-                          </td>
-                          <td className="dz-num text-muted">{pct(r.win_pct)}</td>
-                          <td className="dz-num">{num(r.points_for)}</td>
-                          <td className="dz-num text-muted">{num(r.points_against)}</td>
-                          <td className="dz-num text-muted">
-                            <PotentialCell
-                              computed={r.potential_points}
-                              official={r.potential_points_official}
-                              platform={current?.platform}
-                            />
-                          </td>
-                          {showFinalPlacement && (
-                            <td className="dz-num">
-                              <PlacementCell finalRank={r.final_rank} isSacko={r.is_sacko} />
+                      {data.rows.map((r, i) => (
+                        <Fragment key={r.team_id}>
+                          {data.playoff_field_size != null &&
+                            data.rank_basis === "computed" &&
+                            i > 0 &&
+                            r.seed == null &&
+                            data.rows[i - 1].seed != null && (
+                              <tr className="dz-playoff-line" data-testid="playoff-line">
+                                <td colSpan={99} className="text-faint text-[var(--fs-xs)]">
+                                  {PLAYOFF_LINE_TEXT}
+                                </td>
+                              </tr>
+                            )}
+                          <tr>
+                            <td className="num text-faint">{r.rank}</td>
+                            {data.playoff_field_size != null && (
+                              <td className="dz-num">
+                                <SeedCell row={r} field={data.playoff_field_size} />
+                              </td>
+                            )}
+                            <td>
+                              <div className="flex items-center gap-2">
+                                <Link to={`/teams/${r.team_id}`} className="hover:text-accent">
+                                  <Chip
+                                    name={r.team_name ?? r.owner_name}
+                                    sub={r.owner_name ?? undefined}
+                                    avatarUrl={teamAvatarUrl(r.team_id)}
+                                  />
+                                </Link>
+                                <PlayoffStatusBadge row={r} field={data.playoff_field_size} />
+                              </div>
                             </td>
-                          )}
-                          <td className="dz-num">
-                            <StreakCell streak={r.streak} />
-                          </td>
-                        </tr>
+                            <td className="dz-num">
+                              <RecordLine wins={r.wins} losses={r.losses} ties={r.ties} />
+                            </td>
+                            <td className="dz-num text-muted">{pct(r.win_pct)}</td>
+                            <td className="dz-num">{num(r.points_for)}</td>
+                            <td className="dz-num text-muted">{num(r.points_against)}</td>
+                            <td className="dz-num text-muted">
+                              <PotentialCell
+                                computed={r.potential_points}
+                                official={r.potential_points_official}
+                                platform={current?.platform}
+                              />
+                            </td>
+                            {showFinalPlacement && (
+                              <td className="dz-num">
+                                <PlacementCell finalRank={r.final_rank} isSacko={r.is_sacko} />
+                              </td>
+                            )}
+                            <td className="dz-num">
+                              <StreakCell streak={r.streak} />
+                            </td>
+                          </tr>
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>
-                  <div className="px-5 pb-4">
+                  <div className="space-y-1 px-5 pb-4">
+                    {playoffRaceNote(
+                      data.playoff_race_provisional,
+                      data.playoff_race_method,
+                      data.pending_week,
+                    ) && (
+                      <ProvenanceNote>
+                        {playoffRaceNote(
+                          data.playoff_race_provisional,
+                          data.playoff_race_method,
+                          data.pending_week,
+                        )}
+                      </ProvenanceNote>
+                    )}
                     <ProvenanceNote>
                       {potentialPointsNote(data.potential_points_uncertain_weeks, current?.platform)}
                     </ProvenanceNote>
@@ -406,6 +456,9 @@ export function StandingsPage() {
               )}
             </Card>
           )}
+
+          {!historical && data && <EarlyLook data={data} />}
+          {!historical && data && <PlayoffScenariosPanel data={data} />}
 
           {historical && (
             <>

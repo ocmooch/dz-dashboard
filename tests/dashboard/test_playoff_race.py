@@ -151,7 +151,9 @@ def test_unknown_pairings_use_bounds() -> None:
     teams = [_t(1, 10, 0, 1000, 2), _t(2, 5, 5, 900, 2), _t(3, 4, 6, 800, 2), _t(4, 0, 10, 1, 2)]
     race = playoff_race(teams, None, 2)
     assert race is not None and race["method"] == "bounds"
-    assert all(v["seed_range"] is None for v in race["teams"].values())
+    # Bounds ranges are sound: 10-0 stays top (the best chaser ends 7-5); 0-10 stays out.
+    assert race["teams"][1]["seed_range"] == [1, 1]
+    assert race["teams"][4]["seed_range"] == [3, 3]  # field + 1 = out
     assert _status(race, 1) == "clinched"
     assert _status(race, 4) == "eliminated"
 

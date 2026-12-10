@@ -229,6 +229,62 @@ const CONFERENCES = {
   ],
 };
 
+let standingsExtra: Record<string, unknown> = {};
+
+const raceRow = (rank: number, seed: number | null, status: string, range: number[] | null) => ({
+  ...STANDINGS.rows[0],
+  rank,
+  team_id: 100 + rank,
+  team_name: `Team ${rank}`,
+  owner_name: `Owner ${rank}`,
+  final_rank: null,
+  seed,
+  seed_range: range,
+  playoff_status: status,
+});
+
+/** A 3-team field from 4 rows, week 14 pending; the BFF computed every figure. */
+const RACE = {
+  rank_basis: "computed",
+  pending_week: 14,
+  through_week: 13,
+  playoff_field_size: 3,
+  playoff_bye_count: 1,
+  playoff_race_method: "exact",
+  playoff_race_provisional: true,
+  playoff_race_phase: "open",
+  rows: [
+    raceRow(1, 1, "clinched_bye", [1, 1]),
+    raceRow(2, 2, "alive", [2, 4]),
+    raceRow(3, 3, "clinched", [2, 3]),
+    raceRow(4, null, "eliminated", [4, 4]),
+  ],
+  playoff_scenarios: [
+    {
+      team_id: 102,
+      goal: "berth",
+      shared: [{ kind: "result", team_id: 102, result: "win" }],
+      paths: [
+        {
+          conditions: [{ kind: "stay_ahead", team_id: 102, other_id: 103, lead: 12.5 }],
+          plausibility: 0.31,
+          long_shot: false,
+        },
+        {
+          conditions: [{ kind: "result", team_id: 103, result: "loss" }],
+          plausibility: 0.25,
+          long_shot: false,
+        },
+        {
+          conditions: [{ kind: "outscore", team_id: 102, other_id: 101, by: 95.99 }],
+          plausibility: 0.0004,
+          long_shot: true,
+        },
+      ],
+    },
+  ],
+};
+
 function routeByPath(path: string, options?: { params?: { query?: { through_week?: number } } }) {
   const throughWeek = options?.params?.query?.through_week;
   if (path === "/v1/seasons/{season_id}/standings") {
@@ -237,6 +293,7 @@ function routeByPath(path: string, options?: { params?: { query?: { through_week
       through_week: throughWeek ? Math.min(throughWeek, regularSeasonWeeks) : regularSeasonWeeks,
       regular_season_weeks: regularSeasonWeeks,
       rank_basis: throughWeek ? "computed" : STANDINGS.rank_basis,
+      ...standingsExtra,
     });
   }
   if (path === "/v1/seasons/{season_id}/standings/timeline") return envelope(TIMELINE);
@@ -275,6 +332,7 @@ beforeEach(() => {
   conferencesResponse = { available: false, reason: "no_conferences_this_season", conferences: [] };
   conferencesError = false;
   regularSeasonWeeks = 14;
+  standingsExtra = {};
   get.mockReset();
   get.mockImplementation((path: string, options?: { params?: { query?: { through_week?: number } } }) =>
     Promise.resolve(routeByPath(path, options)),
@@ -431,5 +489,59 @@ describe("StandingsPage", () => {
     expect(
       screen.getByText(/Weeks 1–3: an injured-reserve player may sit on the bench/i),
     ).toBeInTheDocument();
+  });
+
+  it("renders BFF seeds, badges, the playoff line and the race footnote", async () => {
+    standingsExtra = RACE;
+    renderPage();
+    expect(await screen.findByText("Seed")).toBeInTheDocument();
+    expect(screen.getByText("Bye clinched")).toBeInTheDocument();
+    expect(screen.getByText("Clinched")).toBeInTheDocument();
+    expect(screen.getByText("Eliminated")).toBeInTheDocument();
+    // The line sits between the last seeded row and the first unseeded one.
+    const line = screen.getByTestId("playoff-line");
+    const rows = Array.from(line.closest("tbody")!.querySelectorAll("tr"));
+    expect(rows.indexOf(line as HTMLTableRowElement)).toBe(3);
+    expect(
+      screen.getByText(/Week 14 is awaiting final; the race counts it as still to play/),
+    ).toBeInTheDocument();
+    // Seed range lives in the tooltip ("or out" when the worst case is outside the field).
+    expect(screen.getByText("Clinched").closest("span[title]")).toHaveAttribute("title", "Seed 2–3 possible");
+  });
+
+  it("shows the scenarios panel with shared conditions and collapses long shots", async () => {
+    standingsExtra = RACE;
+    renderPage();
+    expect(await screen.findByText("Playoff scenarios")).toBeInTheDocument();
+    expect(screen.getByText("1 team can clinch this week")).toBeInTheDocument();
+    expect(screen.getByText("Clinches a playoff spot with")).toBeInTheDocument();
+    expect(screen.getByText("Plus any one of these:")).toBeInTheDocument();
+    expect(screen.getByText(/Stay ahead of Team 3 in total points \(lead: 12\.50\)/)).toBeInTheDocument();
+    expect(screen.getByText("Team 3 loss")).toBeInTheDocument();
+    expect(screen.getByText("1 long-shot path")).toBeInTheDocument();
+    expect(screen.getByText(/Outscore Team 1 by 95\.99\+/).closest("details")).not.toHaveAttribute("open");
+  });
+
+  it("early phase: a quiet note, a collapsed early look, and no scenarios panel", async () => {
+    standingsExtra = {
+      ...RACE,
+      playoff_race_phase: "early",
+      playoff_race_method: "bounds",
+      playoff_scenarios: null,
+    };
+    renderPage();
+    expect(await screen.findByText("Playoff scenarios open as the race takes shape.")).toBeInTheDocument();
+    expect(screen.getByText("Early look")).toBeInTheDocument();
+    expect(screen.queryByText("Playoff scenarios")).not.toBeInTheDocument();
+    expect(screen.getByText(/Clinched and eliminated are shown only when certain/)).toBeInTheDocument();
+  });
+
+  it("hides the seed column, line and badges when the field size is a gap (legacy)", async () => {
+    renderPage();
+    expect(await screen.findByText("Champion")).toBeInTheDocument();
+    expect(screen.queryByText("Seed")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("playoff-line")).not.toBeInTheDocument();
+    expect(screen.queryByText("Clinched")).not.toBeInTheDocument();
+    expect(screen.queryByText("Playoff scenarios")).not.toBeInTheDocument();
   });
 });

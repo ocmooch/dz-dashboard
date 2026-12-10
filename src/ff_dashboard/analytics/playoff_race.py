@@ -176,7 +176,8 @@ def playoff_race(
         best, _ = _seed_bounds(t, hi[t.team_id], others_lo)
         out[t.team_id] = {
             "seed": seeds[t.team_id],
-            "seed_range": None,
+            # Sound but wide: every team independently at its extremes.
+            "seed_range": [min(best, field_size + 1), min(worst, field_size + 1)],
             "playoff_status": _status([(best, worst)], field_size, byes),
         }
     return {"method": "bounds", "bye_count": byes, "teams": out}
