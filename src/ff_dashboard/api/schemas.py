@@ -608,6 +608,9 @@ class ConferenceTeam(BaseModel):
     division_wins: int
     division_losses: int
     division_ties: int
+    # Same figures as the standings rows: computed headline, platform cross-check (A8).
+    potential_points: float | None = None
+    potential_points_official: float | None = None
 
 
 class ConferenceSection(BaseModel):

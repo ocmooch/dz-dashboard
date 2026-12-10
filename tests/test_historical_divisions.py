@@ -26,6 +26,7 @@ from ff_dashboard.analytics.standings import compute_standings
 from tests.conftest import KNOWN
 
 if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
     from sqlalchemy.orm import Session
 
 
@@ -254,3 +255,26 @@ def test_2020_has_no_division_grouping(session: Session, monkeypatch: pytest.Mon
     assert data["available"] is False
     assert data["reason"] == "no_conferences_this_season"
     assert data["conferences"] == []
+
+
+def test_division_rows_carry_the_standings_potential_points(
+    session: Session, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A8: the division tables show the same Potential figures as the main standings table.
+    monkeypatch.setattr(
+        conferences, "_mapped_source", lambda *_: (_fixture_source(), _fixture_mapping(session), [])
+    )
+    sid = KNOWN["season_id"][2016]
+    divs = client.get(f"/v1/seasons/{sid}/conferences").json()["data"]
+    standings = client.get(f"/v1/seasons/{sid}/standings").json()["data"]
+    want = {
+        r["team_id"]: (r["potential_points"], r["potential_points_official"])
+        for r in standings["rows"]
+    }
+    got = {
+        t["team_id"]: (t["potential_points"], t["potential_points_official"])
+        for d in divs["conferences"]
+        for t in d["teams"]
+    }
+    assert got and got == {tid: want[tid] for tid in got}
+    assert any(pp is not None for pp, _ in got.values())

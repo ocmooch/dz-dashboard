@@ -1442,6 +1442,10 @@ export interface components {
             division_losses: number;
             /** Division Ties */
             division_ties: number;
+            /** Potential Points */
+            potential_points?: number | null;
+            /** Potential Points Official */
+            potential_points_official?: number | null;
         };
         /**
          * Coverage

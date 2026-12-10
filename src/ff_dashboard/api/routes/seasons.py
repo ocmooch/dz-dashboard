@@ -210,9 +210,23 @@ def get_season_bracket(season_id: int, session: SessionDep) -> Envelope[SeasonBr
 def get_season_conferences(
     season_id: int,
     session: SessionDep,
+    cache: CacheDep,
     through_week: int | None = Query(None, ge=1),
 ) -> Envelope[SeasonConferences]:
     data = season_conferences(session, season_id, through_week)
     if data is None:
         raise not_found(f"No season with id {season_id}")
+    if data.get("available"):
+        # The same per-team potential points as the main standings table (A8).
+        week = data["through_week"]
+        potential = cache.get_or_compute(
+            session,
+            f"potential_points:{season_id}:{week}",
+            lambda: season_potential_points(session, season_id, week),
+        )
+        for conf in data["conferences"]:
+            for t in conf["teams"]:
+                pp = potential.get(int(t["team_id"])) or {}
+                t["potential_points"] = pp.get("computed")
+                t["potential_points_official"] = pp.get("official")
     return Envelope(data=SeasonConferences(**data), meta=build_meta(session))
