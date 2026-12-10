@@ -7,6 +7,7 @@ labelled in the payload so the UI can keep caveats next to affected data.
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -186,15 +187,45 @@ def _format_weeks(reg_weeks: int | None, playoff_weeks: int | None) -> str:
     return f"{reg_weeks} regular + {playoff_weeks} playoff"
 
 
+def _prose(rule: ScoringRule) -> str | None:
+    """The rule's human prose, or None for a machine key (Sleeper rows carry ``sleeper:<key>``)."""
+    text = (rule.raw_text or "").strip()
+    if not text or text.startswith("sleeper:"):
+        return None
+    return text
+
+
+def _pts(value: float) -> str:
+    return f"{value:g} point" if value == 1 else f"{value:g} points"
+
+
 def _fmt_rule_value(rule: ScoringRule) -> str:
-    text = rule.raw_text
+    text = _prose(rule)
     if text:
         return text
     if rule.flat_points is not None:
-        return f"{rule.flat_points:g} points"
+        return _pts(rule.flat_points)
     if rule.points_per_unit is not None and rule.unit_size:
+        if rule.unit_size == 1:
+            return f"{_pts(rule.points_per_unit)} each"
         return f"{rule.points_per_unit:g} per {rule.unit_size:g}"
     return "present"
+
+
+def _rule_label(current: ScoringRule | None, prior: ScoringRule | None) -> str:
+    """Display name for a rule: the prior season's prose name if any, else a humanized key.
+
+    Never surfaces a ``sleeper:`` machine key.
+    """
+    for rule in (prior, current):
+        text = _prose(rule) if rule is not None else None
+        if text and ":" in text:
+            return text.split(":", 1)[0].strip()
+    rule = current if current is not None else prior
+    assert rule is not None
+    stat = str(rule.stat_key).replace("_40_plus", " (40+ yds)").replace("_2pt_", " 2-pt ")
+    stat = re.sub(r"\btds\b", "TDs", stat.replace("_", " ").strip())
+    return f"{str(rule.category).replace('_', ' ').capitalize()}: {stat[:1].upper()}{stat[1:]}"
 
 
 def _rule_key(rule: ScoringRule) -> tuple[Any, ...]:
@@ -202,12 +233,9 @@ def _rule_key(rule: ScoringRule) -> tuple[Any, ...]:
 
 
 def _rule_signature(rule: ScoringRule) -> tuple[Any, ...]:
-    return (
-        rule.points_per_unit,
-        rule.unit_size,
-        rule.flat_points,
-        rule.raw_text,
-    )
+    # Values only: raw_text is presentation (prose pre-2026, ``sleeper:<key>`` after), so
+    # comparing it would flag every carried-over rule as changed at the platform boundary.
+    return (rule.points_per_unit, rule.unit_size, rule.flat_points)
 
 
 def _scoring_rules_by_season(session: Session) -> dict[int, dict[tuple[Any, ...], ScoringRule]]:
@@ -246,7 +274,7 @@ def _scoring_rule_changes(
         current = current_rules.get(key)
         prior = previous_rules.get(key)
         if current is None or prior is None:
-            label = ": ".join(str(part) for part in key[:2])
+            label = _rule_label(current, prior)
             changes.append(
                 _change(
                     "scoring_rules",
@@ -257,7 +285,7 @@ def _scoring_rule_changes(
                 )
             )
         elif _rule_signature(current) != _rule_signature(prior):
-            label = current.raw_text or f"{current.category} {current.stat_key}".replace("_", " ")
+            label = _prose(current) or _rule_label(current, prior)
             changes.append(
                 _change(
                     "scoring_rules",
@@ -267,7 +295,7 @@ def _scoring_rule_changes(
                     after=_fmt_rule_value(current),
                 )
             )
-    return changes[:8]
+    return changes
 
 
 def _slot_label(slot: str) -> str:

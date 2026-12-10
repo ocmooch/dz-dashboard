@@ -299,3 +299,83 @@ def test_commissioner_in_league_overview_endpoint(client: TestClient) -> None:
     assert commissioners[0]["to_year"] == 2016
     assert commissioners[1]["owner_name"] == "Viper"
     assert commissioners[1]["to_year"] is None
+
+
+# --- H1: scoring-rule diff compares values, not raw_text ---------------------------------
+
+
+def _rule(season_id: int, stat_key: str, ppu: float, raw_text: str, category: str = "misc"):  # type: ignore[no-untyped-def]
+    from ff_dashboard.analytics.league_history import ScoringRule
+
+    return ScoringRule(
+        season_id=season_id,
+        category=category,
+        stat_key=stat_key,
+        threshold_min=0.0,
+        threshold_max=None,
+        points_per_unit=ppu,
+        unit_size=1.0,
+        flat_points=None,
+        raw_text=raw_text,
+    )
+
+
+def _rule_diff(prior: list, current: list) -> list[dict]:  # type: ignore[type-arg]
+    from types import SimpleNamespace
+
+    from ff_dashboard.analytics.league_history import _rule_key, _scoring_rule_changes
+
+    by_season = {
+        1: {_rule_key(r): r for r in prior},
+        2: {_rule_key(r): r for r in current},
+    }
+    return _scoring_rule_changes(
+        SimpleNamespace(season_id=2),  # type: ignore[arg-type]
+        SimpleNamespace(season_id=1),  # type: ignore[arg-type]
+        by_season,
+    )
+
+
+def test_rule_diff_ignores_raw_text_only_differences() -> None:
+    prior = [_rule(1, "passing_tds", 6.0, "Touchdowns: 6 points")]
+    current = [_rule(2, "passing_tds", 6.0, "sleeper:pass_td")]
+    assert _rule_diff(prior, current) == []
+
+
+def test_rule_diff_added_rule_label_has_no_machine_key() -> None:
+    prior = [_rule(1, "passing_tds", 6.0, "Touchdowns: 6 points")]
+    current = [
+        _rule(2, "passing_tds", 6.0, "sleeper:pass_td"),
+        _rule(2, "blocked_kicks", 2.0, "sleeper:blk_kick", category="defense"),
+    ]
+    changes = _rule_diff(prior, current)
+    assert len(changes) == 1
+    change = changes[0]
+    assert change["title"] == "Scoring rule added"
+    assert "sleeper:" not in str(change)
+    assert "Blocked kicks" in str(change["summary"])
+    assert change["after"] == "2 points each"
+
+
+def test_rule_diff_reports_value_change_with_prose_name() -> None:
+    prior = [_rule(1, "passing_tds", 6.0, "Touchdowns: 6 points")]
+    current = [_rule(2, "passing_tds", 4.0, "sleeper:pass_td")]
+    changes = _rule_diff(prior, current)
+    assert len(changes) == 1
+    assert changes[0]["title"] == "Scoring rule changed"
+    assert changes[0]["summary"] == "Touchdowns"
+    assert changes[0]["before"] == "Touchdowns: 6 points"
+    assert changes[0]["after"] == "4 points each"
+
+
+def test_rule_diff_returns_every_change_untruncated() -> None:
+    current = [_rule(2, f"stat_{i}", 1.0, f"sleeper:s{i}") for i in range(12)]
+    prior = [_rule(1, "kept", 1.0, "Kept: 1 point")]
+    current.append(_rule(2, "kept", 1.0, "sleeper:kept"))
+    assert len(_rule_diff(prior, current)) == 12
+
+
+def test_mixed_era_timeline_never_shows_sleeper_keys(mixed_client: TestClient) -> None:
+    resp = mixed_client.get("/v1/league/timeline")
+    assert resp.status_code == 200, resp.text
+    assert "sleeper:" not in resp.text
