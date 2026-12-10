@@ -134,7 +134,10 @@ def _section(
     later = {t for r in mine if r.round > 1 for t in (r.team1_id, r.team2_id) if t}
     byes = [ref(t, None, False) for t in sorted(later - round1)]
     bye_teams = [
-        {k: b[k] for k in ("team_id", "team_name", "owner_id", "owner_name", "conference_name")}
+        {
+            k: b.get(k)
+            for k in ("team_id", "team_name", "owner_id", "owner_name", "conference_name", "seed")
+        }
         for b in byes
         if b is not None
     ]
@@ -194,6 +197,44 @@ def _context(
     return rows, regular_weeks, _winners_size(rows), resolved
 
 
+def seeds_match_bracket(rows: list[Any], seeds: dict[int, int], field: int, byes: int) -> bool:
+    """Whether standings ``seeds`` (team_id → seed, in-field only) fit the winners bracket.
+
+    Template-free (4-, 6-, 8-team fields): the bye teams are exactly seeds 1..byes, every
+    seeded team is in the bracket, and each round-1 game pairs seeds summing to
+    ``byes + field + 1`` (3v6 and 4v5 in a 6-team field; 1v8 … 4v5 in an 8-team one)."""
+    mine = [r for r in rows if r.bracket == WINNERS]
+    if not mine or len(seeds) != field:
+        return False
+    round1 = [(r.team1_id, r.team2_id) for r in mine if r.round == 1]
+    in_r1 = {t for pair in round1 for t in pair if t}
+    later = {t for r in mine if r.round > 1 for t in (r.team1_id, r.team2_id) if t}
+    bye_ids = later - in_r1
+    if bye_ids != {t for t, sd in seeds.items() if sd <= byes}:
+        return False
+    if in_r1 | bye_ids != set(seeds):
+        return False
+    return all(
+        a in seeds and b in seeds and seeds[a] + seeds[b] == byes + field + 1 for a, b in round1
+    )
+
+
+def _bracket_seed_map(session: Session, season_id: int, rows: list[Any]) -> dict[int, int]:
+    """Standings seeds for the bracket, only when they agree with its structure (M3).
+
+    A disagreement (a bracket seeded some other way) shows no seeds rather than wrong ones.
+    Lazy import: ``standings`` → ``conferences`` → ``brackets`` would cycle."""
+    from ff_dashboard.analytics.standings import compute_standings
+
+    st = compute_standings(session, season_id, race=True)
+    if st is None or st["playoff_field_size"] is None:
+        return {}
+    seeds = {int(r["team_id"]): int(r["seed"]) for r in st["rows"] if r["seed"] is not None}
+    if not seeds_match_bracket(rows, seeds, st["playoff_field_size"], st["playoff_bye_count"]):
+        return {}
+    return seeds
+
+
 def official_bracket(session: Session, season_id: int) -> dict[str, Any] | None:
     """The season's official brackets in the shared ``SeasonBracket`` shape; ``None`` if absent."""
     require_league(session)
@@ -208,9 +249,13 @@ def official_bracket(session: Session, season_id: int) -> dict[str, Any] | None:
     owners = owner_name_map(session)
     conf = conference_map(session, season_id)
     cache: dict[int, Any] = {}
+    seeds = _bracket_seed_map(session, season_id, rows)
 
     def ref(team_id: int | None, score: float | None, is_winner: bool) -> dict[str, Any] | None:
-        return _team_ref(team_id, score, is_winner, cache, owners, session, conf)
+        out = _team_ref(team_id, score, is_winner, cache, owners, session, conf)
+        if out is not None:
+            out["seed"] = seeds.get(int(team_id)) if team_id is not None else None
+        return out
 
     playoff = _section(rows, WINNERS, resolved, winners_size, ref)
     consolation = _section(rows, LOSERS, resolved, winners_size, ref)

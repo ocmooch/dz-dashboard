@@ -201,6 +201,20 @@ def _final_pcts(
     return {tid: _pct(w[tid], ti[tid], total[tid]) for tid in w}
 
 
+# The scenarios panel opens with this many regular-season weeks left (pending week included),
+# or at the first clinch/elimination (user-confirmed clarity gate, plan §4.1).
+OPEN_PHASE_WEEKS_LEFT = 2
+
+
+def race_phase(method: str, statuses: list[str], weeks_left: int) -> str:
+    """Clarity gate: ``final`` | ``open`` | ``early`` (plan §4.1; no hardcoded week)."""
+    if method == "final":
+        return "final"
+    if any(s != "alive" for s in statuses) or weeks_left <= OPEN_PHASE_WEEKS_LEFT:
+        return "open"
+    return "early"
+
+
 # --- Scenarios -----------------------------------------------------------------------------
 
 # A term is a frozenset of literals:
