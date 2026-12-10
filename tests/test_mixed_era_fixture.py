@@ -90,12 +90,20 @@ def test_section8_scenarios_are_present(mixed_era_db_path: Path) -> None:
     )
     assert _one(db, "SELECT count(*) FROM traded_picks") >= 1
     assert _sleeper(db, "SELECT count(*) FROM playoff_brackets WHERE season_id = {S}") >= 1
-    # A Sleeper user without a team name gets the canonical "<owner>'s Team" fallback (S5-D5).
+    # A Sleeper user without a team name shows their Sleeper username, as Sleeper does; the
+    # "<owner>'s Team" fallback is only for a blank username (S5-D5, revised upstream 2026-12-09).
     assert (
         _sleeper(
             db, "SELECT count(*) FROM teams WHERE season_id = {S} AND team_name LIKE '%''s Team%'"
         )
-        >= 1
+        == 0
+    )
+    assert (
+        _sleeper(
+            db,
+            "SELECT count(*) FROM teams WHERE season_id = {S} AND (team_name IS NULL OR team_name = '')",
+        )
+        == 0
     )
     # Provisional weeks: live scores, no result yet (`00` §4).
     assert (
