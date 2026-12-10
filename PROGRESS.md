@@ -59,6 +59,9 @@ before the live go-live per the user. Plan + as-built (walk table):
 ~~**Next:** the upstream 2026 go-live, then re-walk 2026 on live data.~~ Both done 2026-11-10
 (`ACTIVE_WORK.md` top item).
 
+**v0.7.0 RELEASED (2026-12-10)**: M3 playoff race (#164) and the Sleeper-era review fixes
+(#158–#162) promoted to `main`. See `CHANGELOG.md`.
+
 **v0.6.2 RELEASED (2026-12-09)** with danger-zone v2.0.9: `uv.lock` on `ff-pipeline` 2.0.9 (#155).
 See `CHANGELOG.md`.
 

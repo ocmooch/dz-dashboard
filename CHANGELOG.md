@@ -4,6 +4,15 @@ Reverse-chronological history for completed passes, audits, and notable data-reg
 Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organized records see
 `docs/archive/COMPLETED_WORK.md` (all finished work) and `docs/ACTIVE_WORK.md` (all remaining work).
 
+## 2026-12-10 — Release v0.7.0 (dev → main promotion)
+
+- **M3 playoff race** (#164, plan #163): exact clinch/elimination status, seed ranges and minimal
+  bye/berth scenarios on Standings (Scenarios panel), with bracket seeds shown only when they fit the
+  bracket's structure. Matches Sleeper's playoff badges on the live 2026 standings.
+- **Sleeper-era review fixes** (#158–#162, below).
+- **Version bumped `0.6.2` → `0.7.0`** (minor: new features, API additions); `dev` promoted to `main`,
+  tagged `v0.7.0`.
+
 ## 2026-12-10 — Sleeper-era review fixes (#158–#162, → `dev`)
 
 Findings and plan: `docs/reviews/2026-12-sleeper-era-review.md`, `docs/archive/sleeper-era-review-fixes.md` (#158).
