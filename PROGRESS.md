@@ -259,91 +259,23 @@ history is `CHANGELOG.md`; the remaining open scope is `docs/ACTIVE_WORK.md`.
 
 ## Next
 
-**Review polish: BUILT + gate green (2026-12-10)** on `feature/review-polish` (M3 merged as #164,
-released v0.7.0 via #165/#166). Items from `docs/reviews/2026-12-sleeper-era-review.md`:
-- L2: "Currently riding" streaks only between two active managers (`rivalries.rivalry_streaks`).
-- L4: reserve-slot rows get no projection; a Sleeper "Out" is dropped on bye weeks
-  (`status_timeline.without_bye_snapshot_status`; nflverse kept); `lib/format.shortPlayerName`
-  (DST nickname, suffixes skipped) for box-score + draft chart labels.
-- L7: overview `platform`/`current_year` from the newest played season (live: sleeper / 2026).
-- L8: owner/manager/rivalry routes cached per pipeline run; per-key lock in `AnalyticsCache`
-  (live `/v1/owners` 2.08 s cold → 0.01 s warm).
-- L9: left as-is (user decision: nicknames keep their stored casing).
-- Gate: pytest 689, ruff, mypy, no contract drift, format, tsc, vitest 272; live parity re-baselined
-  for `/v1/rivalries/insights` (active streaks 33 → 16, intended). e2e not run.
-- PR #167 → `dev`. L1, L3, L5, L6 were already fixed on `dev` earlier: the review's Low list is closed.
+**No milestone in flight (reconciled 2026-12-10).** Everything up to and including the review polish
+is merged to `dev`: Sleeper era D0–D8 (v0.5.0) and the 2026 go-live (2026-11-10), the Sleeper-era review
+fixes (#158–#162), M3 playoff race (#164, released v0.7.0) and the review polish (#167, which closed the
+review's Low list). The Resonance Leg builds #1–#7 + Viz/Insights Lab (#120) and bonus-scoring fidelity
+are merged too.
 
-**Sleeper era D0 — mixed-era fixture + legacy golden snapshots** (`docs/sleeper/02` §D0, `00` §7).
-PLAN session first (`docs/plans/sleeper-d0-*.md`). Settled with the user (2026-11-09): **tests may
-build the mixed-era fixture with upstream `ff_pipeline` loaders** (`00` §7); `src/` stays read-only.
-Then D1 → D2 → D3 on a 2026 copy, then ask upstream for the go-live.
-
-Earlier direction (still valid, lower priority than the Sleeper era):
-
-**New strategic direction — Phase 2½ "The Resonance Leg"** (charter: `docs/PHASE2_5_RESONANCE.md`,
-2026-06-26). The dashboard is correct/complete (the "museum") but thin on resonance (the
-"barroom"): the whole frontend viz layer is `chartTheme.ts` + `rankflow.ts` + one component. The
-leg turns the archive into a storyteller for the league's ~12–20 members — audience/niche/6
-principles + a fantasy-literate **signature-metrics** vocabulary (xW/all-play, Lineup Efficiency,
-era-adjusted scoring, value-over-ADP…) and a tailored **visualization grammar**, scored under
-Relive/Reckon/Reveal. The charter is explicitly a **guide, not a must-build list** (out-of-the-box
-ideas expand the frame). Not Phase 3 (no edge/prediction). See memory `resonance-leg-direction`.
-
-**Build #1 — BUILT, uncommitted: Career Legacy-Spine + Viz Lab** (`docs/plans/resonance-legacy-spine.md`).
-New `LegacySpine` primitive in `web/src/charts/` — a per-manager career finish-position line
-(reversed-rank axis, gold = champion / red = Sacko markers, null finish = honest gap never 0),
-establishing the marker grammar the leg reuses. Marker colors centralized in `chartTheme.ts`
-(`gold`/`loss`/`win`). It **replaces** the Manager Profile's generic rank-trajectory `RankFlow`
-(`/trajectory` fetch dropped; spine reads the already-fetched `/owners/{id}/seasons`). **Pure
-frontend, zero backend → no `gen:api` drift.** Also added a **Viz Lab** holding space
-(`web/src/features/lab/VizLabPage.tsx`, route `/lab`, new "Lab" nav section in `AppShell`) to host
-spun-out viz until they find a permanent home — inaugural exhibit is the Legacy Spine with a manager
-picker. Gate green: typecheck clean, **202 FE tests pass** (no `lint` script wired in repo; no
-ESLint config — CLAUDE.md's `npm run lint` is stale). **Committed** on `feature/insights-lab-v0`
-(2026-06-27); interactive browser click-through of the new FE views still pending before PR to `dev`.
-(Charter's "viz layer is empty" premise was corrected in-doc: `web/src/charts/` already shipped
-`LineTrend`/`BarCompare`/`StackedBreakdown`/`RankFlow`/`Heatmap`/`ScatterQuadrant`; the gap is novel
-chart *types* + resonant metrics + a consistent grammar, not "no charts.")
-
-**Builds #2–#7 — BUILT, uncommitted** (`docs/plans/resonance-viz-suite.md`). New chart primitives
-in `web/src/charts/`: `DivergingBars`, `StreamArea`, `Beeswarm`, `MarginLine`, `MetricScatter` +
-`RankFlow` marker/animate upgrade. Landings:
-- **#2 Luck bars** → Standings "Robbed & Blessed" card (pure FE on `/standings/insights`).
-- **#3 rank-race** → Standings timeline gains gold-champion/red-Sacko end-markers + one-shot animate
-  (`SeriesDef.marker`, `toRankFlow(markers)`), pure FE.
-- **#4 dynasty stream**, **#5 weekly beeswarm**, **#7 efficiency scatter** → new **Viz Lab** exhibits.
-- **#6 rivalry margin line** → Pairwise page (`MarginLine`).
-Backend additions: `analytics/weekly_scores.py` + `/v1/seasons/{id}/weekly-scores`;
-`HeadToHead.meetings[]` (+ `H2HMeeting` score/championship fields) in `head_to_head.py`;
-`analytics/efficiency.py` + `/v1/seasons/{id}/efficiency` (reuses `matchups._team_box`, season-scoped/
-bounded). **Key fact:** xW/all-play keystone was already computed in `/standings/insights` (so #2 was
-pure FE). Client regenerated (intentional drift). Gate green: **BE 487 pytest + ruff/format/mypy
-clean; FE typecheck + 208 tests**; new backend tests in `tests/test_resonance_viz.py` (weekly scores,
-efficiency = hand-solved 113/126) + h2h meetings. **Committed** on `feature/insights-lab-v0`
-(2026-06-27); re-verified gate green + BFF smoke-tested (`/weekly-scores`, `/efficiency` → 200 with
-sane data) on resume. Interactive browser click-through of the new FE views still pending before PR.
-
-**Planned, not started — Bonus-scoring fidelity.** Stats Top Scorers (and Home, Season Totals, player
-Insights, draft impact, monster-game flag) drift because `player_stats_scored.total_points` omits NFL.com
-scoring bonuses league-wide (Vick 2010 wk10 reads 58.32 vs the correct 63.32). Full diagnosis, owner
-decisions, and cold-start build anchors are in **`docs/plans/bonus-scoring-fidelity.md`** (the open
-validation half of F-27). Start a fresh BUILD session from that plan: step 1 is the BFF interim — move
-`top_scorers` into `analytics/stats.py` with `coalesce(nfl_com_points, total_points)` + a rostered-ever
-view filter so the canary reads 63.32. See memory `bonus-scoring-fidelity`.
-
-Otherwise, no open dashboard work. All remaining items are tracked in **`docs/ACTIVE_WORK.md`**; in
-priority order:
-
-1. **The UP (upstream / `../danger-zone`) program** — Phase-1 data/research, not dashboard PRs:
-   F-49 playoff/consolation metadata, F-27 reconstructed-scoring trust check, F-25 player-identity
-   residuals (D1/D2/D3/D4), F-37 richer exact-transaction tier, and F-06 ownership succession
-   (⊘ blocked — needs a source ledger you supply). `docs/ACTIVE_WORK.md` §2. *(The Data Integrity &
-   Coverage program — dashboard Units A/D and upstream Units B/C/E — is complete and merged, #77.)*
-2. **League-history expansion** (dashboard, last) — gated on the UP outputs (per-season config
-   ledger). `docs/ACTIVE_WORK.md` §3.
-3. **Phase 3** — early brainstorm only (NL "league historian" over an insight-primitive library);
-   kept as a local working note, not committed and not a milestone. A PLAN session promotes it if
-   chosen.
+**The open list is `docs/ACTIVE_WORK.md` §0** (re-verified against code + live DB 2026-12-10). In short:
+1. **Small dashboard follow-ups** (§5): FAAB market "% of budget" ignores mid-season credits; the `*`
+   bench-or-reserve hint could name Sleeper-IR players; 2010–2019 division tables lack Potential points;
+   bracket bye list ordered by team id, not seed; M3-Q1 tie-break check + legacy-bracket seeds.
+2. **Upstream (`../danger-zone`)** (§2): F-25 player-metadata residuals; M3 asks (seeding history,
+   future-week pairings); FFC 2025 ADP (source-dependent).
+3. **League-history expansion** (§3): gated only on the per-season config ledger.
+4. **Resonance Leg** (`docs/PHASE2_5_RESONANCE.md`, lower priority): further signature metrics / viz
+   from the charter; Lab exhibits still waiting for a permanent home.
+5. **Phase 3** — NL "league historian" brainstorm; a local note, not a milestone. A PLAN session
+   promotes it if chosen.
 
 ## Open items / deviations
 
