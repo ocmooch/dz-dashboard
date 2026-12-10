@@ -144,7 +144,7 @@ const BOX = {
   },
 };
 
-function renderWithProviders(ui: React.ReactNode, initialPath = "/matchups") {
+function renderWithProviders(ui: React.ReactNode, initialPath = "/matchups?week=1") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -160,6 +160,7 @@ function renderWithProviders(ui: React.ReactNode, initialPath = "/matchups") {
 
 function routeByPath(path: string) {
   if (path === "/v1/seasons/{season_id}") return envelope(SEASON_SUMMARY);
+  if (path === "/v1/seasons/current") return envelope({ available: false });
   if (path === "/v1/seasons/{season_id}/weeks/{week}/matchups") return envelope(WEEK_GAMES);
   if (path === "/v1/matchups/{matchup_id}/box-score") return envelope(BOX);
   throw new Error(`unexpected path ${path}`);
@@ -230,6 +231,53 @@ describe("MatchupsPage", () => {
     // labels the team-level grid incomplete.
     const banner = await screen.findByText(/per-player fantasy scoring isn't available for this season/i);
     expect(banner).toBeInTheDocument();
+  });
+});
+
+describe("MatchupsPage default week (review H3/L6)", () => {
+  const weeksFetched = () =>
+    get.mock.calls
+      .filter((c) => c[0] === "/v1/seasons/{season_id}/weeks/{week}/matchups")
+      .map((c) => (c[1] as any).params.path.week);
+  const withCurrent = (current: unknown) =>
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path === "/v1/seasons/current" ? envelope(current) : routeByPath(path)),
+    );
+
+  it("opens the in-progress season on its pending week, never flashing week 1", async () => {
+    withCurrent({ available: true, season_id: 1, pending_week: 9, last_finalized_week: 8 });
+    renderWithProviders(<MatchupsPage />, "/matchups");
+    await screen.findByText("Iceman 2017");
+    expect(weeksFetched()).toEqual([9]);
+    expect(screen.getByText("week 9")).toBeInTheDocument();
+  });
+
+  it("opens a completed season on its last week", async () => {
+    withCurrent({ available: true, season_id: 99, pending_week: 9, last_finalized_week: 8 });
+    renderWithProviders(<MatchupsPage />, "/matchups");
+    await screen.findByText("Iceman 2017");
+    // SEASON_SUMMARY: 14 regular + 3 playoff weeks.
+    expect(weeksFetched()).toEqual([17]);
+  });
+
+  it("keeps ?week= authoritative over both defaults", async () => {
+    withCurrent({ available: true, season_id: 1, pending_week: 9, last_finalized_week: 8 });
+    renderWithProviders(<MatchupsPage />, "/matchups?week=3");
+    await screen.findByText("Iceman 2017");
+    expect(weeksFetched()).toEqual([3]);
+    expect(get.mock.calls.some((c) => c[0] === "/v1/seasons/current")).toBe(false);
+  });
+
+  it("points an empty postseason week at the Playoffs page", async () => {
+    get.mockImplementation((path: string) => {
+      if (path === "/v1/seasons/{season_id}/weeks/{week}/matchups")
+        return Promise.resolve(envelope({ ...WEEK_GAMES, games: [] }));
+      return Promise.resolve(routeByPath(path));
+    });
+    renderWithProviders(<MatchupsPage />, "/matchups?week=15");
+    const link = await screen.findByRole("link", { name: /view playoffs/i });
+    expect(link).toHaveAttribute("href", "/playoffs");
+    expect(screen.queryByText("No games this week")).not.toBeInTheDocument();
   });
 });
 
