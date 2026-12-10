@@ -226,6 +226,21 @@ def for_player(merged: Mapping[int, MergedStatus], player_id: int, *, played: bo
     return cleared
 
 
+def without_bye_snapshot_status(status: MergedStatus) -> MergedStatus:
+    """Drop a Sleeper game status ("Out") for a player whose NFL team is on bye.
+
+    There is no game that week to be ruled out of, and the Sleeper snapshot is the Wednesday
+    directory state, not a report for that week (review L4). nflverse rows are the week's
+    official report and stay as they are, like in :func:`for_player`."""
+    if status["injury_source"] != SLEEPER or status["injury_status"] is None:
+        return status
+    cleared = MergedStatus(**{**status, "injury_status": None})
+    if not (cleared["injury_body_part"] or cleared["injury_practice_status"]):
+        cleared["injury_source"] = None
+        cleared["injury_as_of"] = None
+    return cleared
+
+
 _INTERNAL_FIELDS = frozenset({"sleeper_roster_status", "sleeper_status", "sleeper_as_of"})
 
 

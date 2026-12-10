@@ -23,6 +23,7 @@ from ff_dashboard.analytics.status_timeline import (
     player_status_timeline,
     sleeper_status_fields,
     week_kickoff,
+    without_bye_snapshot_status,
 )
 from ff_dashboard.api.main import create_app
 from ff_dashboard.cache import AnalyticsCache
@@ -207,6 +208,20 @@ def test_played_player_suppression() -> None:
     assert for_player({1: _merged("sleeper", "Out")}, 1, played=False)["injury_status"] == "Out"
     assert for_player({1: _merged("nflverse", "Out")}, 1, played=True)["injury_status"] == "Out"
     assert for_player({}, 1, played=True)["injury_source"] is None
+
+
+def test_bye_week_drops_sleeper_game_status() -> None:
+    # Review L4: no game on a bye, so a Wednesday "Out" is dropped, source with it.
+    out = without_bye_snapshot_status(_merged("sleeper", "Out"))
+    assert (out["injury_status"], out["injury_source"], out["injury_as_of"]) == (None, None, None)
+    kept = without_bye_snapshot_status(_merged("sleeper", "Out", body="Knee"))
+    assert (kept["injury_status"], kept["injury_body_part"], kept["injury_source"]) == (
+        None,
+        "Knee",
+        "sleeper",
+    )
+    # nflverse is the week's official report: untouched.
+    assert without_bye_snapshot_status(_merged("nflverse", "Out"))["injury_status"] == "Out"
 
 
 def test_reserve_eligibility_takes_sleeper_roster_status() -> None:

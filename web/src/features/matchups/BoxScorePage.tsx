@@ -17,7 +17,7 @@ import {
 } from "@/design-system";
 import { MatchupFlags } from "@/features/matchups/MatchupFlags";
 import { api } from "@/lib/api/client";
-import { num, pct } from "@/lib/format";
+import { num, pct, shortPlayerName } from "@/lib/format";
 import { commissionerOverrideNote, officialPointsNote, slotNoteText } from "@/lib/platform";
 import { qk } from "@/lib/queryKeys";
 
@@ -88,12 +88,6 @@ function ContextBadge({ p }: { p: BoxPlayer }) {
   );
 }
 
-function shortName(name: string | null | undefined): string {
-  if (!name) return "—";
-  const parts = name.trim().split(/\s+/);
-  return parts.length > 1 ? `${parts[0][0]}. ${parts[parts.length - 1]}` : name;
-}
-
 /** Shape the already-computed per-player breakdowns into stacked-bar rows.
  *  Pure presentation — no metric is computed here, only rearranged. */
 function breakdownChart(starters: BoxPlayer[]): { rows: ChartRow[]; series: SeriesDef[] } {
@@ -103,7 +97,7 @@ function breakdownChart(starters: BoxPlayer[]): { rows: ChartRow[]; series: Seri
   }
   const series: SeriesDef[] = [...keys].map((key) => ({ key, label: key }));
   const rows: ChartRow[] = starters.map((p) => {
-    const row: ChartRow = { player: shortName(p.player_name) };
+    const row: ChartRow = { player: shortPlayerName(p.player_name, p.position) };
     for (const key of keys) {
       const v = (p.breakdown as Record<string, unknown>)?.[key];
       row[key] = typeof v === "number" ? v : 0;
