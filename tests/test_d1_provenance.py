@@ -101,6 +101,17 @@ def test_timeline_shows_the_move_to_sleeper_once(mixed_client: TestClient) -> No
     assert (detail["before"], detail["after"]) == ("NFL.com", "Sleeper")
 
 
+def test_overview_platform_and_year_follow_the_newest_season(
+    mixed_client: TestClient, client: TestClient
+) -> None:
+    # Review L7: the upstream leagues row still says nfl_com after the move, so the
+    # overview derives both from the newest played season, not that row.
+    mixed = _data(mixed_client, "/v1/league/overview")
+    assert (mixed["platform"], mixed["current_year"]) == ("sleeper", SLEEPER_YEAR)
+    legacy = _data(client, "/v1/league/overview")
+    assert (legacy["platform"], legacy["current_year"]) == ("nfl_com", 2017)
+
+
 def test_legacy_only_league_has_no_platform_change(client: TestClient) -> None:
     assert not any(c["platform_changed"] for c in _data(client, "/v1/league/eras")["changes"])
 
