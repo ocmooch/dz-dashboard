@@ -56,7 +56,9 @@ test("records → click a record deep-links to its source matchup box score", as
 });
 
 test("matchups → box score shows points-left-on-bench", async ({ page }) => {
-  await page.goto("/matchups");
+  // Pin a week with games: with no ?week, Matchups opens on the season's final (playoff) week (H3),
+  // which the fixture leaves empty.
+  await page.goto("/matchups?week=1");
   await page.locator('a[href^="/matchups/"]').first().click();
   await expect(page).toHaveURL(/\/matchups\/\d+$/);
   await expect(page.getByRole("heading", { name: "Box Score" })).toBeVisible();
