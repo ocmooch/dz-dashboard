@@ -7,6 +7,7 @@ labelled in the payload so the UI can keep caveats next to affected data.
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -186,15 +187,140 @@ def _format_weeks(reg_weeks: int | None, playoff_weeks: int | None) -> str:
     return f"{reg_weeks} regular + {playoff_weeks} playoff"
 
 
+# Scoring-rule display: every row names its stat and states the unit it is measured in
+# ("1 point per reception", "1 point per 25 passing yards", "7 points per game"). Built from the
+# rule's values, never from ``raw_text`` (prose pre-2026, ``sleeper:<key>`` after).
+_STAT_NAMES: dict[str, tuple[str, str, str]] = {
+    # stat_key: (label, unit singular, unit plural)
+    "passing_yards": ("Passing yards", "passing yard", "passing yards"),
+    "rushing_yards": ("Rushing yards", "rushing yard", "rushing yards"),
+    "receiving_yards": ("Receiving yards", "receiving yard", "receiving yards"),
+    "passing_tds": ("Passing TDs", "passing TD", "passing TDs"),
+    "rushing_tds": ("Rushing TDs", "rushing TD", "rushing TDs"),
+    "receiving_tds": ("Receiving TDs", "receiving TD", "receiving TDs"),
+    "receptions": ("Receptions", "reception", "receptions"),
+    "passing_interceptions": (
+        "Interceptions thrown",
+        "interception thrown",
+        "interceptions thrown",
+    ),
+    "fumbles_lost": ("Fumbles lost", "fumble lost", "fumbles lost"),
+    "passing_completions_40_plus": (
+        "40+ yd completion bonus",
+        "completion of 40+ yds",
+        "completions of 40+ yds",
+    ),
+    "receptions_40_plus": (
+        "40+ yd reception bonus",
+        "reception of 40+ yds",
+        "receptions of 40+ yds",
+    ),
+    "rushing_attempts_40_plus": ("40+ yd rush bonus", "rush of 40+ yds", "rushes of 40+ yds"),
+    "extra_point_made": ("Extra points made", "extra point made", "extra points made"),
+    "blocked_kicks": ("Blocked kicks", "blocked kick", "blocked kicks"),
+    "defensive_2pt_returns": (
+        "Defensive 2-pt returns",
+        "defensive 2-pt return",
+        "defensive 2-pt returns",
+    ),
+    "defensive_tds": ("Defensive TDs", "defensive TD", "defensive TDs"),
+    "fumbles_recovered": ("Fumbles recovered", "fumble recovered", "fumbles recovered"),
+    "interceptions": ("Interceptions", "interception", "interceptions"),
+    "sacks": ("Sacks", "sack", "sacks"),
+    "safeties": ("Safeties", "safety", "safeties"),
+    "special_teams_tds": (
+        "Kick/punt return TDs",
+        "kick or punt return TD",
+        "kick or punt return TDs",
+    ),
+    "fumble_return_tds": ("Fumble-return TDs", "fumble-return TD", "fumble-return TDs"),
+    "special_teams_fumble_recoveries": (
+        "Special-teams fumble recoveries",
+        "special-teams fumble recovery",
+        "special-teams fumble recoveries",
+    ),
+    "points_allowed": ("Points allowed", "point allowed", "points allowed"),
+    "total_yards_allowed": ("Yards allowed", "yard allowed", "yards allowed"),
+}
+
+_EN_DASH = "\u2013"
+_LONG_TD = re.compile(r"^(passing|rushing|receiving)_yards_bonus_long_td_(\d+)$")
+_TWO_PT = re.compile(r"^(passing|rushing|receiving)_2pt_conversions$")
+_FIELD_GOAL = re.compile(r"^field_goal_made_(\d+)_(\d+|plus)$")
+
+
+def _stat_names(stat_key: str) -> tuple[str, str, str]:
+    """(label, unit singular, unit plural) for a stat key; humanized for an unknown key."""
+    if stat_key in _STAT_NAMES:
+        return _STAT_NAMES[stat_key]
+    if m := _LONG_TD.match(stat_key):
+        pos, yds = m.groups()
+        return (f"{yds}+ yd {pos} TD bonus", f"{pos} TD of {yds}+ yds", f"{pos} TDs of {yds}+ yds")
+    if m := _TWO_PT.match(stat_key):
+        pos = m.group(1)
+        return (
+            f"{pos.capitalize()} 2-pt conversions",
+            f"{pos} 2-pt conversion",
+            f"{pos} 2-pt conversions",
+        )
+    if m := _FIELD_GOAL.match(stat_key):
+        lo, hi = m.groups()
+        span = f"{lo}+" if hi == "plus" else f"{lo}{_EN_DASH}{hi}"
+        return (
+            f"Field goals made, {span} yds",
+            f"field goal of {span} yds",
+            f"field goals of {span} yds",
+        )
+    words = re.sub(r"\btds\b", "TDs", stat_key.replace("_", " ").strip())
+    singular = words[:-1] if words.endswith("s") and not words.endswith("TDs") else words
+    return (words[:1].upper() + words[1:], singular, words)
+
+
+def _pts(value: float) -> str:
+    return f"{value:g} point" if abs(value) == 1 else f"{value:g} points"
+
+
+def _is_bracket(rule: ScoringRule) -> bool:
+    """A flat award for landing in a range once per game (points allowed 7-13, a 300-399 yd bonus)."""
+    return rule.flat_points is not None
+
+
+def _bracket_range(rule: ScoringRule) -> str:
+    lo, hi = rule.threshold_min, rule.threshold_max
+    if lo is None and hi is None:
+        return ""
+    if hi is None:
+        return f"{lo:g}+"
+    if lo is None or lo == hi:
+        return f"{hi:g}"
+    return f"{lo:g}{_EN_DASH}{hi:g}"
+
+
 def _fmt_rule_value(rule: ScoringRule) -> str:
-    text = rule.raw_text
-    if text:
-        return text
-    if rule.flat_points is not None:
-        return f"{rule.flat_points:g} points"
+    """A rule's value with its unit of measure, e.g. "1 point per 25 passing yards"."""
+    _, singular, plural = _stat_names(str(rule.stat_key))
+    if _is_bracket(rule):
+        assert rule.flat_points is not None
+        return f"{_pts(rule.flat_points)} per game"
     if rule.points_per_unit is not None and rule.unit_size:
-        return f"{rule.points_per_unit:g} per {rule.unit_size:g}"
-    return "present"
+        if rule.unit_size == 1:
+            return f"{_pts(rule.points_per_unit)} per {singular}"
+        return f"{_pts(rule.points_per_unit)} per {rule.unit_size:g} {plural}"
+    return "no value recorded"
+
+
+def _rule_label(rule: ScoringRule) -> str:
+    """Display name for a rule: the stat, plus the range for a per-game bracket. D/ST rules are
+    prefixed so "D/ST interceptions" never reads as interceptions thrown."""
+    label, _, _ = _stat_names(str(rule.stat_key))
+    if _is_bracket(rule):
+        span = _bracket_range(rule)
+        is_yardage_bonus = str(rule.stat_key).endswith("_yards") and rule.category != "defense"
+        if is_yardage_bonus:
+            label = f"{label} bonus: {span} yds" if span else f"{label} bonus"
+        elif span:
+            label = f"{label}: {span}"
+    return f"D/ST {label[:1].lower()}{label[1:]}" if rule.category == "defense" else label
 
 
 def _rule_key(rule: ScoringRule) -> tuple[Any, ...]:
@@ -202,12 +328,9 @@ def _rule_key(rule: ScoringRule) -> tuple[Any, ...]:
 
 
 def _rule_signature(rule: ScoringRule) -> tuple[Any, ...]:
-    return (
-        rule.points_per_unit,
-        rule.unit_size,
-        rule.flat_points,
-        rule.raw_text,
-    )
+    # Values only: raw_text is presentation (prose pre-2026, ``sleeper:<key>`` after), so
+    # comparing it would flag every carried-over rule as changed at the platform boundary.
+    return (rule.points_per_unit, rule.unit_size, rule.flat_points)
 
 
 def _scoring_rules_by_season(session: Session) -> dict[int, dict[tuple[Any, ...], ScoringRule]]:
@@ -246,7 +369,9 @@ def _scoring_rule_changes(
         current = current_rules.get(key)
         prior = previous_rules.get(key)
         if current is None or prior is None:
-            label = ": ".join(str(part) for part in key[:2])
+            present = current if current is not None else prior
+            assert present is not None
+            label = _rule_label(present)
             changes.append(
                 _change(
                     "scoring_rules",
@@ -257,7 +382,7 @@ def _scoring_rule_changes(
                 )
             )
         elif _rule_signature(current) != _rule_signature(prior):
-            label = current.raw_text or f"{current.category} {current.stat_key}".replace("_", " ")
+            label = _rule_label(current)
             changes.append(
                 _change(
                     "scoring_rules",
@@ -267,7 +392,7 @@ def _scoring_rule_changes(
                     after=_fmt_rule_value(current),
                 )
             )
-    return changes[:8]
+    return changes
 
 
 def _slot_label(slot: str) -> str:
