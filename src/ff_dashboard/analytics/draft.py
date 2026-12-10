@@ -93,7 +93,7 @@ VALUE_DEFINITION = (
 # --- Composite "draft impact" weighting -------------------------------------
 # impact = normalized_value * cost_weight * opportunity_weight. These are an *editable
 # proposal* — named, documented knobs, not opaque magic numbers; tune them
-# freely. See docs/plans/P-draft-impact-model.md for the rationale and a worked
+# freely. See docs/archive/P-draft-impact-model.md for the rationale and a worked
 # example (2015 Cruz the bench bust vs 2016 Gordon the IR bust).
 COST_FLOOR = 0.30  # capital still "spent" on the very last pick (late picks aren't free)
 COST_CURVE = 1.0  # curvature of the capital decay (1 = linear, >1 = front-loaded)
@@ -188,7 +188,7 @@ def _season_points(
     # measured against the same bonus-inclusive points the box score and records
     # book show (the reconstruction omits NFL.com bonuses). At most one roster row
     # per (player, season_year, week), so the LEFT JOIN stays exact. See
-    # analytics/scoring.py and docs/plans/bonus-scoring-fidelity.md.
+    # analytics/scoring.py and docs/archive/bonus-scoring-fidelity.md.
     points = authoritative_week_points()
     rows = session.execute(
         select(

@@ -1,5 +1,5 @@
 """Sleeper D4: cross-era aggregation rules (``docs/sleeper/01`` §5, plan
-``docs/plans/sleeper-d4-cross-era-aggregation.md``).
+``docs/archive/sleeper-d4-cross-era-aggregation.md``).
 
 Unit tests per rule, then the BFF on the mixed-era fixture (2015-2018 NFL.com + 2026 Sleeper, weeks
 1-8 final, week 9 unfinished). Variants are test-only writes to temp copies; ``src/`` stays

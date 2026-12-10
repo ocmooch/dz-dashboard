@@ -75,7 +75,7 @@ Reference framing: `docs/handoffs/00-data-integrity-program.md`.
 
 > Done (PR #82). Root cause and history are in §6.1.
 
-Superseded by `docs/plans/bff-weekly-division-standings.md`: the live Phase 1 schema does not
+Superseded by `docs/archive/bff-weekly-division-standings.md`: the live Phase 1 schema does not
 actually contain the presumed conference table/column. The dashboard now owns a reviewed
 2010–2019 NFL.com artifact, exact weekly in-division records, final source ranks, and the complete
 historical division-table UI. 2020+ remains explicitly ungrouped.
@@ -144,7 +144,7 @@ bonus-scoring fidelity work: the reconstruction was diffed row by row against th
 `nfl_com_points`, the missing long-TD bonus and fumbles-lost keys were backfilled upstream, and the
 BFF coalesces over `nfl_com_points` (`analytics/scoring.py`). Diverging rostered rows went
 2635 → 574 → 368 → 127; the 127 left are all DST and documented below (DST gap). Canary: Vick 2010
-wk10 reads 63.32. See `docs/plans/bonus-scoring-fidelity.md`.
+wk10 reads 63.32. See `docs/archive/bonus-scoring-fidelity.md`.
 
 ### F-37 — Exact transactions & FAAB ☑
 Upstream has dated, typed transaction rows, and the dashboard now reads them directly: the team
@@ -216,7 +216,7 @@ so the gap can only be closed by **FFC republishing 2025**, which may happen eve
   reported MFL rate-limit truncation on the last ingest didn't drop rows. Capture FFC's
   `meta.start_date`/`end_date` so each season's ADP window is recorded.
 - **Dashboard side is already handled, no wait:** the reach/value recalibration
-  (`docs/plans/draft-market-reach-value-recalibration.md`) degrades gracefully and surfaces a quiet,
+  (`docs/archive/draft-market-reach-value-recalibration.md`) degrades gracefully and surfaces a quiet,
   data-driven "limited ADP coverage" note for any season blended **without** FFC (2025 today). If FFC
   restores 2025, a re-ingest backfills the season, the flag clears itself, and the reads sharpen with
   **no dashboard code change** (read-only seam).

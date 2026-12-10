@@ -13,7 +13,7 @@
 > negative-delta over-counts (Step ⚠ below). Sections 1–5 below are the original (pre-correction) brief.
 
 **Audience:** ff-pipeline (`../danger-zone`) work. **Authored from:** dz-dashboard investigation
-2026-06-22. **Companion:** `dz-dashboard/docs/plans/bonus-scoring-fidelity.md` (the dashboard half +
+2026-06-22. **Companion:** `dz-dashboard/docs/archive/bonus-scoring-fidelity.md` (the dashboard half +
 shared diagnosis). **Tracks:** F-27 (reconstructed-scoring trust check) + the per-season config ledger.
 
 ---
@@ -98,6 +98,6 @@ validation gate below will flag them; they need a root-cause pass, not just bonu
 
 ## Cross-refs
 
-`dz-dashboard/docs/plans/bonus-scoring-fidelity.md` · F-27 (`dz-dashboard/docs/ACTIVE_WORK.md:105`) ·
+`dz-dashboard/docs/archive/bonus-scoring-fidelity.md` · F-27 (`dz-dashboard/docs/ACTIVE_WORK.md:105`) ·
 the per-season config ledger (`ACTIVE_WORK.md:160`) · memories `bonus-scoring-fidelity`,
 `league-settings-ledger`, `dst-yards-sacks-pipeline-gap`, `pre-2016-reconstruction-path`.

@@ -7,7 +7,7 @@ and at the end of every milestone. This file is what makes the plan/build/verify
 How to use it (see `CLAUDE.md` + `.claude/skills/milestone-session`):
 - At session start, read this, then `docs/ACTIVE_WORK.md` §0 for the open list. For a milestone,
   read its one row (`docs/09_ROADMAP.md` P#, or `docs/sleeper/02` D#) and its plan in `docs/plans/`
-  if one exists. Stop there — don't browse the tree.
+  if one exists (merged plans move to `docs/archive/`). Stop there — don't browse the tree.
 - At session end / checkpoint, update **Current state**, **Next**, and **Open items**.
 - Aggregated history lives in `docs/archive/COMPLETED_WORK.md` (done) and `CHANGELOG.md`
   (reverse-chron passes); all remaining/open scope lives in `docs/ACTIVE_WORK.md`.

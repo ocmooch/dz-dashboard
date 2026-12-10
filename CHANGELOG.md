@@ -115,7 +115,7 @@ Verified together on the real DB (all four branches merged locally) with a full 
 - **BFF:** `/v1/seasons/{id}/weekly-scores`, `/v1/seasons/{id}/efficiency`, `HeadToHead.meetings[]`.
 - **Insights Lab** (`/lab/insights`, `/v1/lab/insights/{season_id}`): `analytics/insights.py`
   insight primitives that compute facts with provenance and confidence and return `None` on a gap;
-  a narrator only arranges them into prose. Plan `docs/plans/insights-lab-v0.md`.
+  a narrator only arranges them into prose. Plan `docs/archive/insights-lab-v0.md`.
 - Gate green (BE 494 pytest + ruff/format/mypy; FE typecheck + 210 tests).
 
 ## 2026-06-26 — Week-relative manager scoring profile (#117, → `dev`)
@@ -145,7 +145,7 @@ only for real two-sided volatility. Gate green (477 BE / 197 FE); e2e not re-run
   ("Most Sackos" + per-season Sacko in the dynasty timeline), and the league-history results row.
 - Schema: new `SackoRef`, `bracket_tier`/`game_label`/`is_sacko`/`sackos`/`sacko` fields; client
   regenerated. Backend 459 pass + ruff/mypy clean; FE typecheck + 194 tests green; no contract drift.
-  Plan: `docs/plans/championship-flag-consolation-sacko.md`.
+  Plan: `docs/archive/championship-flag-consolation-sacko.md`.
 
 ## 2026-06-24 — Rivalries: active-manager-focused insight bands
 

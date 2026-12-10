@@ -1,6 +1,6 @@
 # 02 — dz-dashboard Build Plan: Sleeper Era
 
-**Status:** ☑ done — D0–D8 merged (#126–#135) and released as v0.5.0; 2026 go-live done 2026-11-10. Per-milestone as-builts: `docs/plans/sleeper-d<N>-*.md`; tracker in `PROGRESS.md` · start with `00_UPSTREAM_STATE.md` · **Repo:** `dz-dashboard` · **Branch per milestone:** `feature/sleeper-d<N>-<name>` → PR to `dev`
+**Status:** ☑ done — D0–D8 merged (#126–#135) and released as v0.5.0; 2026 go-live done 2026-11-10. Per-milestone as-builts: `docs/archive/sleeper-d<N>-*.md`; tracker in `PROGRESS.md` · start with `00_UPSTREAM_STATE.md` · **Repo:** `dz-dashboard` · **Branch per milestone:** `feature/sleeper-d<N>-<name>` → PR to `dev`
 **Architecture:** `01_DASHBOARD_ARCHITECTURE.md` · **UX rules:** `03_CROSS_PLATFORM_UX.md`
 **Upstream gates:** `../danger-zone/docs/sleeper/02_PIPELINE_BUILD_PLAN.md`
 

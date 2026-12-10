@@ -114,7 +114,7 @@ Added 2026-12-10 when the docs were reconciled; one line per group, PR numbers f
   badges, team-name fallback. Released v0.6.0–v0.6.2.
 - **Sleeper-era review** (#158–#162, #164, #167) — review doc + fixes H1–H3, copy pass, M3 playoff
   race (v0.7.0), Low-list polish. Plans: `docs/archive/sleeper-era-review-fixes.md`,
-  `docs/plans/sleeper-m3-playoff-race.md`.
+  `docs/archive/sleeper-m3-playoff-race.md`.
 - **Resonance Leg + Labs** (#117, #120) — week-relative manager profile; Legacy Spine and viz suite
   #2–#7, Viz Lab (`/lab`) and Insights Lab (`/lab/insights`).
 - **Scoring fidelity** (#99, #100, #105) — BFF coalesce over `nfl_com_points` + upstream bonus backfill;
@@ -329,3 +329,10 @@ history). What remains in `docs/archive/` are the genuinely-reusable references:
 - `seasons-league-changes-inventory.md` — the detailed 267-row setting-change inventory; data
   reference for the gated league-history expansion (`docs/ACTIVE_WORK.md` §3).
 - `COMPLETED_WORK.md` — this aggregate.
+- **Merged plans, moved from `docs/plans/` on 2026-12-10** (plan + as-built for each, summarized in §3):
+  Sleeper D0–D8 (`sleeper-d*.md`), M3 (`sleeper-m3-playoff-race.md`), the review-fixes plan
+  (`sleeper-era-review-fixes.md`), Resonance/Labs (`resonance-*.md`, `insights-lab-v0.md`), scoring
+  fidelity (`bonus-scoring-fidelity*.md`, `dst-deep-classification.md`), draft (`P-draft-*.md`,
+  `draft-market-reach-value-recalibration.md`), `championship-flag-consolation-sacko.md`,
+  `bff-weekly-division-standings.md`, `season-correct-position.md`,
+  `data-integrity-coverage-program.md`. `docs/plans/` is now empty and holds only in-flight plans.
