@@ -38,6 +38,9 @@ fixes (#158–#162), M3 playoff race (#164, released v0.7.0) and the review poli
 review's Low list). The Resonance Leg builds #1–#7 + Viz/Insights Lab (#120) and bonus-scoring fidelity
 are merged too.
 
+**Build plan for the open list: `docs/plans/followups-2026-12.md`** (decisions A1–A13; Track 1 =
+dashboard follow-ups pass, Track 2 = upstream F-25, Track 3 = config-ledger PLAN).
+
 **The open list is `docs/ACTIVE_WORK.md` §0** (re-verified against code + live DB 2026-12-10). In short:
 1. **Small dashboard follow-ups** (§5): FAAB market "% of budget" ignores mid-season credits; the `*`
    bench-or-reserve hint could name Sleeper-IR players; 2010–2019 division tables lack Potential points;
@@ -106,7 +109,7 @@ Open work lives in `docs/ACTIVE_WORK.md` §0 (reconciled 2026-12-10). Standing c
 | M1, M2, M4 (note), M5, M6 + L1, L3, L5 copy pass | ☑ | #162 |
 | M3 playoff race | ☑ | #164 (plan #163), v0.7.0 |
 | L2, L4, L7, L8 (L9 left by decision) | ☑ | #167 |
-| M4 swap to Sleeper's own `ppts` figure | ⊘ | your call; `docs/ACTIVE_WORK.md` §4 |
+| M4 swap to Sleeper's own `ppts` figure | ☑ | decided: no swap (plan A1) |
 
 ### Releases
 
