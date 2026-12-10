@@ -98,9 +98,40 @@ see `docs/ACTIVE_WORK.md`.
 ## 3. Post-roadmap product slices ☑
 
 Beyond the original P0–P11 / P1–P6 scope. **All of the slices below are merged to `dev` and
-promoted to `main`** — the earlier "landed locally" framing is retired.
+promoted to `main`** (as of v0.7.0; only #167 is on `dev` and not yet released) — the earlier
+"landed locally" framing is retired.
 
-### 3a. Merged 2026-06-11 → 2026-06-15 (newest)
+### 3-latest. Merged 2026-06-15 → 2026-12-10 (newest; detail in `CHANGELOG.md`)
+
+Added 2026-12-10 when the docs were reconciled; one line per group, PR numbers for lookup.
+
+- **Sleeper era D0–D8** (#126, #127, #129–#135; handoff #123, go-live steps #124/#125) — mixed-era
+  fixture + legacy golden snapshots, provenance/capabilities, source-neutral points, current-season
+  experience, cross-era aggregation, official brackets, transaction market, player status, per-era
+  baselines. Released v0.5.0; go-live + live re-walk 2026-11-10; Home champion fix #138 (v0.5.1).
+- **Sleeper-era follow-ups** (#144, #148, #151, #152; lock bumps #141–#147, #155) — per-row projection
+  availability, Sleeper-first projections with labelled ESPN gap-fill, reserve-slot eligibility
+  badges, team-name fallback. Released v0.6.0–v0.6.2.
+- **Sleeper-era review** (#158–#162, #164, #167) — review doc + fixes H1–H3, copy pass, M3 playoff
+  race (v0.7.0), Low-list polish. Plans: `docs/archive/sleeper-era-review-fixes.md`,
+  `docs/plans/sleeper-m3-playoff-race.md`.
+- **Resonance Leg + Labs** (#117, #120) — week-relative manager profile; Legacy Spine and viz suite
+  #2–#7, Viz Lab (`/lab`) and Insights Lab (`/lab/insights`).
+- **Scoring fidelity** (#99, #100, #105) — BFF coalesce over `nfl_com_points` + upstream bonus backfill;
+  DST points-allowed re-derivation handoff (closes F-27 and the DST gap).
+- **Championship / consolation / Sacko** (#108, #113) and **owner prominence** (#106, #107, #110, #111).
+- **Draft** (#85–#89, #114, #116, #118, #119) — stat integrity, impact model, position taxonomy,
+  genuine zeros, board view toggle, reach/value cushion recalibration.
+- **FAAB** (#90–#93) — bid capture, bid display, remaining-budget timeline.
+- **Data integrity** (#73–#75, #77, #84) — matchup context clues, player-status guard, flag cleanup,
+  coverage matrix, source identity integrity.
+- **Standings / timeline / records** (#78–#83, #96–#98, #112) — power into standings, timeline merge,
+  teams menu, weekly historical divisions (#82, closes the conferences bug), superlative flags,
+  records accuracy, season-correct position; 2022 Hamlin championship context (#94).
+- **Housekeeping** (#68–#70, #72, #95, #101, #103, #122, #128, #137, #139, #146) — docs cleanup, CI
+  optimisation, releases v0.2.0–v0.4.0, league-name scrub, Prettier for `web/`.
+
+### 3a. Merged 2026-06-11 → 2026-06-15
 
 The wave of branches that earlier docs described as "awaiting PR" all landed:
 
@@ -280,6 +311,10 @@ open — both tracked in `docs/ACTIVE_WORK.md`.)
   obsolete review-fixes program tooling (`REVIEW_FIXES_ROADMAP.md`, the `/fix-pass` skill, the
   per-pass plan docs) and all merged feature/per-slice plan snapshots (summarized here, in git
   history); folded the forward execution plan into `docs/ACTIVE_WORK.md`. See `CHANGELOG.md`.
+- **2026-12-10:** reconciled `PROGRESS.md`, `docs/ACTIVE_WORK.md`, the roadmap, open questions,
+  Sleeper docs and this archive against `dev` (#167) and read-only live-DB checks. F-06, F-27, F-37,
+  F-49, the DST gap, phantom teams and 2010 `effective_week` marked closed; `PROGRESS.md` cut to a
+  current-state snapshot with history moved to `CHANGELOG.md`.
 
 ---
 

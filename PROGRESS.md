@@ -5,8 +5,9 @@ re-scanning `analytics/` and `web/`. Keep it short and current — update it at 
 and at the end of every milestone. This file is what makes the plan/build/verify split cheap.
 
 How to use it (see `CLAUDE.md` + `.claude/skills/milestone-session`):
-- At session start, read this, then the one `P{N}` row in `docs/09_ROADMAP.md`, then the plan
-  (`docs/plans/P{N}-*.md`) if one exists. Stop there — don't browse the tree.
+- At session start, read this, then `docs/ACTIVE_WORK.md` §0 for the open list. For a milestone,
+  read its one row (`docs/09_ROADMAP.md` P#, or `docs/sleeper/02` D#) and its plan in `docs/plans/`
+  if one exists. Stop there — don't browse the tree.
 - At session end / checkpoint, update **Current state**, **Next**, and **Open items**.
 - Aggregated history lives in `docs/archive/COMPLETED_WORK.md` (done) and `CHANGELOG.md`
   (reverse-chron passes); all remaining/open scope lives in `docs/ACTIVE_WORK.md`.
@@ -62,7 +63,9 @@ Open work lives in `docs/ACTIVE_WORK.md` §0 (reconciled 2026-12-10). Standing c
 
 ---
 
-## Milestone tracker (P0–P12, from docs/09_ROADMAP.md)
+## Milestone tracker
+
+### Phase 2 (P0–P12, from `docs/09_ROADMAP.md`)
 
 | # | Milestone | Status | Notes |
 |---|-----------|--------|-------|
@@ -80,4 +83,34 @@ Open work lives in `docs/ACTIVE_WORK.md` §0 (reconciled 2026-12-10). Standing c
 | P11 | Operations + docs + e2e/visual-regression | ☑ | Makefile/RUNBOOK/e2e + visual baselines in CI |
 | P12 | Player injury reports (Phase 1 + BFF + UI) | ☑ | Phase-1 upstream + BFF/UI merged (PR #53) |
 
-Status key: ☐ todo · ◐ in progress · ☑ done.
+### Sleeper era (D0–D8, from `docs/sleeper/02_DASHBOARD_BUILD_PLAN.md`)
+
+| # | Milestone | Status | PR / notes |
+|---|-----------|--------|------------|
+| D0 | Mixed-era fixture + legacy golden snapshots | ☑ | #126 |
+| D1 | Provenance + capabilities | ☑ | #127 |
+| D2 | Source-neutral points | ☑ | #129 |
+| D3 | Current-season experience | ☑ | #130 |
+| D4 | Cross-era aggregation | ☑ | #131 |
+| D5 | Official brackets, divisions, potential points | ☑ | #132 |
+| D6 | Transaction market | ☑ | #133 |
+| D7 | Player status | ☑ | #134 |
+| D8 | Consistency pass, per-era baselines, release | ☑ | #135, v0.5.0 |
+| — | 2026 go-live (upstream) + live re-walk | ☑ | 2026-11-10; Home champion fix #138 (v0.5.1) |
+
+### After the Sleeper era (review `docs/reviews/2026-12-sleeper-era-review.md`)
+
+| Item | Status | PR / notes |
+|------|--------|------------|
+| H1–H3 timeline rule diff, player pending week, matchups default week | ☑ | #159–#161 |
+| M1, M2, M4 (note), M5, M6 + L1, L3, L5 copy pass | ☑ | #162 |
+| M3 playoff race | ☑ | #164 (plan #163), v0.7.0 |
+| L2, L4, L7, L8 (L9 left by decision) | ☑ | #167 |
+| M4 swap to Sleeper's own `ppts` figure | ⊘ | your call; `docs/ACTIVE_WORK.md` §4 |
+
+### Releases
+
+`main` tags: v0.5.0 (D0–D8) · v0.5.1 (#138) · v0.6.0 (#144, #148) · v0.6.1 (#151, #152) · v0.6.2 (#155)
+· **v0.7.0** (#158–#164, latest). Merged to `dev` after v0.7.0: #167.
+
+Status key: ☐ todo · ◐ in progress · ⊘ needs a decision · ☑ done.

@@ -1,6 +1,6 @@
 # 01 — dz-dashboard Architecture for Mixed-Platform History
 
-**Status:** planned, not started · corrected 2026-11-09 against the delivered pipeline (S1–S8): **read `00_UPSTREAM_STATE.md` first; it wins where they differ** · **Repo:** `dz-dashboard` (Phase 2)
+**Status:** ☑ built — D0–D8 merged and released as v0.5.0 (2026-11-10); kept as the design reference · corrected 2026-11-09 against the delivered pipeline (S1–S8): **read `00_UPSTREAM_STATE.md` first; it wins where they differ** · **Repo:** `dz-dashboard` (Phase 2)
 **Program plan (canonical):** `../danger-zone/docs/sleeper/00_SLEEPER_ERA_MASTER_PLAN.md`
 **Companions:** `02_DASHBOARD_BUILD_PLAN.md` (milestones D0–D8), `03_CROSS_PLATFORM_UX.md` (UX rules)
 **Upstream detail:** `../danger-zone/docs/sleeper/01_PIPELINE_ARCHITECTURE.md` §5 (schema), §8.3 (capabilities), §9.1 (read helpers)

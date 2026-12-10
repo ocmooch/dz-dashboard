@@ -1,6 +1,6 @@
 # 02 — dz-dashboard Build Plan: Sleeper Era
 
-**Status:** planned, not started; **all upstream gates met** (danger-zone S1–S8 merged 2026-11-09) · start with `00_UPSTREAM_STATE.md` · **Repo:** `dz-dashboard` · **Branch per milestone:** `feature/sleeper-d<N>-<name>` → PR to `dev`
+**Status:** ☑ done — D0–D8 merged (#126–#135) and released as v0.5.0; 2026 go-live done 2026-11-10. Per-milestone as-builts: `docs/plans/sleeper-d<N>-*.md`; tracker in `PROGRESS.md` · start with `00_UPSTREAM_STATE.md` · **Repo:** `dz-dashboard` · **Branch per milestone:** `feature/sleeper-d<N>-<name>` → PR to `dev`
 **Architecture:** `01_DASHBOARD_ARCHITECTURE.md` · **UX rules:** `03_CROSS_PLATFORM_UX.md`
 **Upstream gates:** `../danger-zone/docs/sleeper/02_PIPELINE_BUILD_PLAN.md`
 
@@ -26,7 +26,8 @@ Follow the repo's plan → build → verify session model: each D-milestone gets
 
 Total ≈ 20–28 focused hours. D5–D7 are independent of each other.
 
-**Sequencing with the live go-live (`00` §1):** the live DB has no 2026 data until upstream runs
+**Sequencing with the live go-live (`00` §1)** — *historical; the go-live ran 2026-11-10 and the live
+DB now carries 2026:* the live DB has no 2026 data until upstream runs
 the approved go-live sequence, and from that moment 2026 is the default season everywhere. So:
 **D0 snapshots run before the go-live**; D1–D3 are built against a 2026 DB copy; the go-live is
 requested from the user (upstream) once D3 passes; D4–D8 follow on live data. Each milestone's

@@ -37,6 +37,9 @@ race (v0.7.0) and the review polish (#167). There are **no open feature branches
 - ☐ M3 asks: per-capture seeding history; future-week pairings.
 - ☐ FFC 2025 ADP — absent at the source; nothing to do until FFC republishes.
 
+**Decision waiting on you:** M4 — whether Sleeper-era potential points show Sleeper's own `ppts`
+(§4).
+
 **Later**
 - ☐ League-history expansion (§3) — needs the per-season config ledger.
 - Phase 3 (exploratory) — NL "league historian" brainstorm; a local note, not a milestone.
@@ -254,6 +257,7 @@ From `docs/10_OPEN_QUESTIONS.md`. All shipped at a sensible default and remain r
 | Q11 | Avatars / logos / photos | team logos streamed from the DB asset store (`GET /v1/teams/{id}/avatar`), monogram fallback; owner photos a true source gap | done 2026-06-08 |
 | Q12 | Mobile priority | laptop-first responsive | settled 2026-06-08: keep laptop-first |
 | Q13 | Exports / sharing | none | settled 2026-06-08: no exports |
+| M4 | Sleeper-era potential points: show Sleeper's own `ppts` instead of the computed figure? (review `docs/reviews/2026-12-sleeper-era-review.md` M4) | computed for every era; Sleeper's figure is a cross-check in the tooltip; note is direction-neutral (#162) | **open — your call** |
 
 ---
 

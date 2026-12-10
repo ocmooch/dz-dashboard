@@ -1,6 +1,6 @@
 # Data Integrity & Coverage Program Plan
 
-Status: PLAN complete, BUILD in progress.
+Status: ☑ complete — dashboard #77 + upstream crosswalk/identity-aware ingest merged (see `docs/ACTIVE_WORK.md` §0 record).
 
 ## Scope
 
