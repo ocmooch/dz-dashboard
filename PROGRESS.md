@@ -256,10 +256,10 @@ history is `CHANGELOG.md`; the remaining open scope is `docs/ACTIVE_WORK.md`.
 
 ## Next
 
-**Sleeper-era review fixes: verified, awaiting merge (2026-12-10).** PRs #158–#162 → `dev`
-(see `CHANGELOG.md` 2026-12-10). Remaining from the review: M3 (needs a PLAN), optional
-`feature/review-polish` (L2, L4), L7–L9. After merge, `docs/plans/sleeper-era-review-fixes.md`
-can be archived.
+**M3 playoff race: PLAN written (2026-12-10)**, `docs/plans/sleeper-m3-playoff-race.md`. Next: BUILD on
+`feature/sleeper-m3-playoff-race`, ideally before the 2026-12-16 capture finalizes week 14 (plan §0).
+Review fixes #158–#162 are merged; their plan is archived at `docs/archive/sleeper-era-review-fixes.md`.
+Remaining from the review: optional `feature/review-polish` (L2, L4), L7–L9.
 
 **Sleeper era D0 — mixed-era fixture + legacy golden snapshots** (`docs/sleeper/02` §D0, `00` §7).
 PLAN session first (`docs/plans/sleeper-d0-*.md`). Settled with the user (2026-11-09): **tests may
