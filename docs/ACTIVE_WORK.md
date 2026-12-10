@@ -235,6 +235,17 @@ From `docs/10_OPEN_QUESTIONS.md`. All shipped at a sensible default and remain r
   - The `*` bench-or-reserve hint could name players Sleeper's status snapshot lists as IR (D7).
   - Playoffs "Power at playoff entry" shows for an in-progress season, before anyone has entered
     the bracket (D8 walk); it should wait for the regular season to be final or say "so far".
+- **M3 playoff race follow-ups (2026-12-10).**
+  - Upstream asks (danger-zone, additive): a per-capture **seeding history** (seeds as of each
+    week from the content-addressed raw brackets; `playoff_brackets` keeps only the latest), and
+    **future-week pairings** if Sleeper's matchups endpoint returns them. These would let a
+    2-weeks-left race run exactly, with scenarios.
+  - M3-Q1: does Sleeper break 3+-team record ties by plain PF? Settle it from the next
+    3+-way tie in captured bracket seeding. The engine stays wins→PF.
+  - Seeds on legacy brackets: needs a per-season field-size decision (not stored for NFL.com).
+  - The test fixture's decided bracket is seeded by points, not wins→PF, so its bracket shows
+    no seeds (by design: seeds only when they fit the bracket structure).
+  - The bracket's first-round bye list is ordered by team id, not seed (pre-existing; cosmetic).
 - **F-49 `made_playoffs = None`** where a bracket can't be inferred honestly — intentional until
   upstream metadata lands (§2 F-49).
 

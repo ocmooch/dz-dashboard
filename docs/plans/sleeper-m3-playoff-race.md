@@ -341,3 +341,26 @@ noise. Speculation waits. The BFF emits `playoff_race_phase: "early" | "open" | 
 - Legacy seasons render unchanged (null fields, no line, no seeds); live golden 0 failing.
 - Full gate green (pytest, ruff, mypy, gen:api drift, format:check, typecheck, vitest, e2e);
   click-through of 2026 Standings + Playoffs on the live DB; `PROGRESS.md` updated.
+
+## 8. As built (2026-12-10)
+
+Deviations from §1–§6, all small:
+- **Bounds emits `seed_range`** (sound, wide) instead of `null`: §4.1's Early look needs it.
+- **Scenario goals are `bye` and `berth` only**, with no `seed:<n>` (Sleeper shows only these two).
+  Conditions are Sleeper's two PF phrasings, `stay_ahead` (`lead`) and `outscore` (`by` = gap +
+  0.01), not one `outscore` with a signed margin. Each entry carries `shared` (conditions common
+  to every path), like Sleeper's "with … plus any one of these".
+- **Implied conditions are dropped.** One example: "stay ahead of 194" when 197 beats 194 and the
+  path already needs to stay ahead of 197. Sleeper lists such redundant conditions; ours are
+  minimal (tested by sampling).
+- **Bracket seeds show only when the standings seeds fit the bracket's structure** (byes = top
+  seeds; each round-1 pair sums to byes+field+1), so a bracket seeded another way shows none, never
+  wrong ones. The decided test fixture is seeded by points and shows none. The mixed fixture and
+  live 2026 fit (4v5, 6v3, byes 1/2).
+- The race is opt-in on `compute_standings` (`race=`, `scenarios=`), so other callers don't pay for it.
+
+Oracle result: every Sleeper path is sufficient in our engine. Our path set is exactly the goal
+(sound and complete, no tied games; property test on normal and uniform scores). The badges match,
+and the 5 card teams match ("5 teams can clinch this week"). Live 2026 through week 13: exact
+method, open phase, the same 6/6 split, 202 has the bye.
+
