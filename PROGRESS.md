@@ -59,6 +59,9 @@ before the live go-live per the user. Plan + as-built (walk table):
 ~~**Next:** the upstream 2026 go-live, then re-walk 2026 on live data.~~ Both done 2026-11-10
 (`ACTIVE_WORK.md` top item).
 
+**v0.6.1 RELEASED (2026-12-09)**: Sleeper-eligibility reserve-slot badges (#151) and the S5-D5
+username-fallback test/baseline catch-up (#152) promoted to `main`. See `CHANGELOG.md`.
+
 **v0.6.0 RELEASED (2026-12-09)** with danger-zone v2.0.8: Sleeper-first projections with labelled ESPN
 gap-fill (#148) and per-row Sleeper projection availability (#144) promoted to `main`; `uv.lock` on
 `ff-pipeline` 2.0.8. See `CHANGELOG.md`.

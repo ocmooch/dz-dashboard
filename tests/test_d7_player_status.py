@@ -188,6 +188,8 @@ def _merged(source: str | None, status: str | None, **kw: Any) -> MergedStatus:
         injury_source=source,
         injury_as_of=date(2026, 10, 21) if source == "sleeper" else None,
         sleeper_roster_status=None,
+        sleeper_status=None,
+        sleeper_as_of=None,
     )
 
 

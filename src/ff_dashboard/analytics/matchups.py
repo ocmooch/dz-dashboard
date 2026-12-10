@@ -61,6 +61,13 @@ from ff_dashboard.analytics.matchup_flags import (
 )
 from ff_dashboard.analytics.platform import season_provenance
 from ff_dashboard.analytics.player_status import should_suppress_status
+from ff_dashboard.analytics.reserve_eligibility import (
+    HOLD_LABEL,
+    ReserveDesignation,
+    classify_reserve,
+    describe,
+    reserve_rules,
+)
 from ff_dashboard.analytics.roster_snapshots import (
     is_reconstructed_week,
     reconstructed_note,
@@ -340,6 +347,7 @@ def _score_context(
     reserve_eligibility_status: str | None,
     injury_payload: InjuryFields,
     player_played: bool,
+    reserve: ReserveDesignation | None = None,
 ) -> tuple[str | None, str | None]:
     if data_context is not None:
         return data_context
@@ -362,6 +370,16 @@ def _score_context(
 
     if zero_reason == "unexpected":
         return "Check", zero_detail
+
+    if reserve is not None:
+        return _reserve_context(
+            reserve,
+            league_points=league_points,
+            player_played=player_played,
+            injury_status=injury_status,
+            injury_body=injury_body,
+            injury_practice=injury_practice,
+        )
 
     if zero_reason == "did_not_play":
         if injury_status == "Out":
@@ -416,6 +434,47 @@ def _score_context(
         return roster_status, detail
 
     return None, None
+
+
+def _reserve_context(
+    reserve: ReserveDesignation,
+    *,
+    league_points: float | None,
+    player_played: bool,
+    injury_status: str | None,
+    injury_body: str | None,
+    injury_practice: str | None,
+) -> tuple[str, str]:
+    """Badge for a reserve-slot player whose eligibility the season's rules can judge.
+
+    Eligible and did not play: the qualifying flag (IR / SUS / NA ...), as NFL.com showed it.
+    Not eligible, or eligible on the Wednesday snapshot but then played (so he was activated
+    before kickoff): an ``IR HOLD``. The placement is accurate; see ``reserve_eligibility``."""
+    report = ", ".join(
+        part
+        for part in (
+            injury_status,
+            f"practice {injury_practice}" if injury_practice else None,
+        )
+        if part
+    )
+    report_note = f" Week's injury report: {report}." if report else ""
+    scored = league_points is not None and league_points > 0
+    points_note = (
+        " His points are real but are excluded from bench/optimal totals." if scored else ""
+    )
+    if reserve.eligible and not player_played:
+        return str(reserve.flag), describe(reserve, injury_body=injury_body) + report_note
+    if reserve.eligible:
+        detail = (
+            f"Held in the reserve slot after activation: Sleeper showed {reserve.status} at the "
+            "Wednesday capture, but he played, so he was active at kickoff. The placement is "
+            "accurate. Sleeper blocks the team's adds until he is moved, so owners use this "
+            "hold to lock the roster for the week."
+        )
+    else:
+        detail = describe(reserve, injury_body=injury_body)
+    return HOLD_LABEL, detail + points_note + report_note
 
 
 def _season_scoring_rules(session: Any, season_id: int) -> ScoringRules:
@@ -825,6 +884,8 @@ def _team_box(
     # position the player actually played that season, falling back to the
     # snapshot when none is stored. Mirrors the season-correct NFL-team path.
     season_positions = player_season_positions(session, player_ids, season.year)
+    # Which statuses this season's reserve slot accepts (None for NFL.com seasons).
+    reserve_slot_rules = reserve_rules(season.settings_snapshot)
 
     def _position(player: Any) -> str | None:
         """The player's true season position — used for sort + optimal eligibility."""
@@ -1004,6 +1065,12 @@ def _team_box(
                 reserve_eligibility_status=reserve_eligibility,
                 injury_payload=injury_payload,
                 player_played=player_played,
+                reserve=classify_reserve(
+                    roster_slot=slot,
+                    rules=reserve_slot_rules,
+                    sleeper_status=status["sleeper_status"],
+                    has_snapshot=status["sleeper_as_of"] is not None,
+                ),
             )
         entry = {
             "roster_slot": slot,
