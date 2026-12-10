@@ -357,13 +357,12 @@ function StreaksBand({ band }: { band: RivalryInsightsData["streaks"] }) {
                 <li key={`${s.owner.owner_id}-${s.opponent.owner_id}`}>
                   <Link
                     to={pairTo(s.owner, s.opponent)}
-                    className={`dz-pill hover:text-accent ${isDeparted(s.owner) ? "opacity-60" : ""}`}
+                    className="dz-pill hover:text-accent"
                     title={`${name(s.owner)} has won the last ${s.length} vs ${name(s.opponent)} — ${name(s.opponent)} has dropped ${s.length} straight`}
                   >
                     <span className="font-semibold">{name(s.owner)}</span>
                     <span className="text-faint"> W{s.length} </span>
                     <span className="text-muted">vs {name(s.opponent)}</span>
-                    {isDeparted(s.owner) && <FormerTag />}
                   </Link>
                 </li>
               ))}

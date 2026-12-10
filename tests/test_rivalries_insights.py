@@ -180,3 +180,17 @@ def test_playoff_rivalries(session: Session) -> None:
 def test_bundle_carries_every_band(session: Session) -> None:
     bundle = rivalry_insights(session)
     assert set(bundle) == {"records", "streaks", "intensity", "nemeses", "playoffs"}
+
+
+def test_active_streaks_only_between_active_managers(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Review L2: a W5 against a manager who left years ago is not "currently
+    # riding". With the gate lowered so trailing runs qualify, every listed run
+    # is between two managers still in the league.
+    monkeypatch.setattr(rivalries, "MIN_ACTIVE_STREAK", 1)
+    active = rivalry_streaks(session)["active"]
+    assert active, "expected trailing runs once the gate is lowered"
+    for s in active:
+        assert s["owner"]["is_active"] is True
+        assert s["opponent"]["is_active"] is True
