@@ -32,6 +32,7 @@ from ff_dashboard.analytics.bracket import (
     TOILET_BOWL_GAME_LABEL,
     _team_ref,
     season_bracket,
+    seeds_fit,
 )
 from ff_dashboard.analytics.common import owner_name_map, regular_season_weeks, require_league
 from ff_dashboard.analytics.conferences import conference_map
@@ -198,25 +199,14 @@ def _context(
 
 
 def seeds_match_bracket(rows: list[Any], seeds: dict[int, int], field: int, byes: int) -> bool:
-    """Whether standings ``seeds`` (team_id → seed, in-field only) fit the winners bracket.
-
-    Template-free (4-, 6-, 8-team fields): the bye teams are exactly seeds 1..byes, every
-    seeded team is in the bracket, and each round-1 game pairs seeds summing to
-    ``byes + field + 1`` (3v6 and 4v5 in a 6-team field; 1v8 … 4v5 in an 8-team one)."""
+    """Whether standings ``seeds`` fit the official winners bracket (see :func:`seeds_fit`)."""
     mine = [r for r in rows if r.bracket == WINNERS]
-    if not mine or len(seeds) != field:
+    if not mine:
         return False
     round1 = [(r.team1_id, r.team2_id) for r in mine if r.round == 1]
     in_r1 = {t for pair in round1 for t in pair if t}
     later = {t for r in mine if r.round > 1 for t in (r.team1_id, r.team2_id) if t}
-    bye_ids = later - in_r1
-    if bye_ids != {t for t, sd in seeds.items() if sd <= byes}:
-        return False
-    if in_r1 | bye_ids != set(seeds):
-        return False
-    return all(
-        a in seeds and b in seeds and seeds[a] + seeds[b] == byes + field + 1 for a, b in round1
-    )
+    return seeds_fit(round1, later - in_r1, seeds, field, byes)
 
 
 def _bracket_seed_map(session: Session, season_id: int, rows: list[Any]) -> dict[int, int]:

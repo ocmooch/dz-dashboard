@@ -526,7 +526,7 @@ class BracketTeam(BaseModel):
     # True on the toilet-bowl loser — the season's Sacko (💩).
     is_sacko: bool = False
     conference_name: str | None = None
-    # Playoff seed from the standings (official Sleeper brackets only; None = not seeded).
+    # Playoff seed from the standings, only when it fits the bracket (None = not seeded).
     seed: int | None = None
 
 
