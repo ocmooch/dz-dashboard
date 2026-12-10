@@ -4,6 +4,13 @@ Reverse-chronological history for completed passes, audits, and notable data-reg
 Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organized records see
 `docs/archive/COMPLETED_WORK.md` (all finished work) and `docs/ACTIVE_WORK.md` (all remaining work).
 
+## 2026-12-09 — Release v0.6.2 (dev → main promotion) + danger-zone v2.0.9
+
+- **`uv.lock` on `ff-pipeline` 2.0.9** (#155): danger-zone v2.0.9 ships the Sleeper bye,
+  team-name and team-avatar display fidelity (danger-zone #109) that #152 already tracked.
+- **Version bumped `0.6.1` → `0.6.2`** (patch: dependency lock only); `dev` promoted to `main`,
+  tagged `v0.6.2`.
+
 ## 2026-12-09 — Release v0.6.1 (dev → main promotion)
 
 - **Reserve-slot badges follow Sleeper eligibility** (#151): RES/IR-slot players are checked
