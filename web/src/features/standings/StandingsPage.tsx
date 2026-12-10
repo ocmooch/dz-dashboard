@@ -130,9 +130,11 @@ function LuckCallout({ kind, team }: { kind: "robbed" | "blessed"; team: Standin
 function DivisionTable({
   conf,
   showFinalPlacement,
+  platform,
 }: {
   conf: ConferenceSection;
   showFinalPlacement: boolean;
+  platform: string | null | undefined;
 }) {
   const title = conf.name ?? `Division ${conf.division_number}`;
   return (
@@ -149,6 +151,9 @@ function DivisionTable({
               <th className="dz-num">Win%</th>
               <th className="dz-num">PF</th>
               <th className="dz-num">PA</th>
+              <th className="dz-num" title="Best possible lineup each week">
+                Potential
+              </th>
               <th className="dz-num">DIV</th>
               {showFinalPlacement && <th className="dz-num">Finish</th>}
               <th className="dz-num">Streak</th>
@@ -174,6 +179,13 @@ function DivisionTable({
                 <td className="dz-num text-muted">{pct(t.win_pct)}</td>
                 <td className="dz-num">{num(t.points_for)}</td>
                 <td className="dz-num text-muted">{num(t.points_against)}</td>
+                <td className="dz-num text-muted">
+                  <PotentialCell
+                    computed={t.potential_points}
+                    official={t.potential_points_official}
+                    platform={platform}
+                  />
+                </td>
                 <td className="dz-num text-muted">
                   <RecordLine wins={t.division_wins} losses={t.division_losses} ties={t.division_ties} />
                 </td>
@@ -494,6 +506,7 @@ export function StandingsPage() {
                     key={conf.conference_id}
                     conf={conf}
                     showFinalPlacement={showFinalPlacement}
+                    platform={current?.platform}
                   />
                 ))}
               {conferences.data &&

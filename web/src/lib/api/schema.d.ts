@@ -1221,6 +1221,8 @@ export interface components {
             roster_reconstructed: boolean;
             /** Roster Reconstructed Note */
             roster_reconstructed_note?: string | null;
+            /** Bench Or Reserve Ir */
+            bench_or_reserve_ir?: string[] | null;
             /** Lineup */
             lineup: components["schemas"]["BoxPlayer"][];
         };
@@ -1440,6 +1442,10 @@ export interface components {
             division_losses: number;
             /** Division Ties */
             division_ties: number;
+            /** Potential Points */
+            potential_points?: number | null;
+            /** Potential Points Official */
+            potential_points_official?: number | null;
         };
         /**
          * Coverage

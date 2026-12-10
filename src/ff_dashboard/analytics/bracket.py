@@ -84,6 +84,12 @@ def _team_ref(
     }
 
 
+def _bye_order(t: dict[str, Any]) -> tuple[int, str]:
+    """Byes by seed when seeded, else by season-correct team name (A3); team id means nothing."""
+    seed = t.get("seed")
+    return (seed if seed is not None else 1 << 30, (t.get("team_name") or "").casefold())
+
+
 def _build_bracket_section(
     game_dicts: list[dict[str, Any]],
     bracket_type: str,
@@ -134,8 +140,11 @@ def _build_bracket_section(
                         "owner_id": t.get("owner_id"),
                         "owner_name": t.get("owner_name"),
                         "conference_name": t.get("conference_name"),
+                        "seed": t.get("seed"),
                     }
-    bye_teams = [team_identity[tid] for tid in sorted(bye_tids) if tid in team_identity]
+    bye_teams = sorted(
+        (team_identity[tid] for tid in bye_tids if tid in team_identity), key=_bye_order
+    )
 
     labels = _LABELS[bracket_type]
     rounds: list[dict[str, Any]] = []
@@ -346,6 +355,22 @@ def season_bracket(session: Session, season_id: int) -> dict[str, Any] | None:
                 if ref is not None and ref["team_id"] == sacko_tid:
                     ref["is_sacko"] = True
 
+    # Wins→PF seeds, present only when they fit this bracket's structure (A2; see
+    # ``standings._derived_seeds_fit``). Lazy: ``standings`` imports would cycle.
+    from ff_dashboard.analytics.standings import compute_standings
+
+    st = compute_standings(session, season_id, race=True)
+    seeds = {
+        int(r["team_id"]): int(r["seed"])
+        for r in (st["rows"] if st is not None else [])
+        if r.get("seed") is not None
+    }
+    for g in game_dicts:
+        for side in ("team_a", "team_b"):
+            ref = g.get(side)
+            if ref is not None:
+                ref["seed"] = seeds.get(ref["team_id"])
+
     # Split the championship and consolation halves by matchup connectivity, then
     # label the lower-ranked half as the championship bracket. final_rank is read
     # from the cached Team rows fetched while building game_dicts.
@@ -380,6 +405,74 @@ def season_bracket(session: Session, season_id: int) -> dict[str, Any] | None:
         "consolation_distinguished": consolation_distinguished,
         "playoff_bracket": playoff_bracket,
         "consolation_bracket": consol_bracket,
+    }
+
+
+def seeds_fit(
+    round1: list[tuple[int | None, int | None]],
+    bye_ids: set[int],
+    seeds: dict[int, int],
+    field: int,
+    byes: int,
+) -> bool:
+    """Whether ``seeds`` (team_id → seed, in-field only) fit a winners bracket's structure.
+
+    Template-free (4-, 6-, 8-team fields): the bye teams are exactly seeds 1..byes, every
+    seeded team is in the bracket, and each round-1 game pairs seeds summing to
+    ``byes + field + 1`` (3v6 and 4v5 in a 6-team field; 1v8 … 4v5 in an 8-team one)."""
+    if not round1 or len(seeds) != field:
+        return False
+    in_r1 = {t for pair in round1 for t in pair if t}
+    if bye_ids != {t for t, sd in seeds.items() if sd <= byes}:
+        return False
+    if in_r1 | bye_ids != set(seeds):
+        return False
+    return all(
+        a in seeds and b in seeds and seeds[a] + seeds[b] == byes + field + 1 for a, b in round1
+    )
+
+
+def derived_winners_structure(session: Session, season_id: int) -> dict[str, Any] | None:
+    """The championship side of a bracket read from its games (seasons without a field setting).
+
+    Field = the distinct teams in playoff- or championship-tier games (the shared
+    :func:`postseason_classification`); byes = the field teams that enter after round 1;
+    round 1 = the field's games in the first postseason week. A season that stored only one
+    connected set of games (2010: no consolation games) counts as all-winners when it has a
+    proven title game. ``None`` otherwise, or when the shape isn't a single-elimination field
+    (byes filling up to a power of two). Never from config."""
+    from ff_dashboard.analytics.playoff_race import bye_count
+
+    cls = postseason_classification(session, season_id)
+    if not cls["consolation_distinguished"] and cls["championship_matchup_id"] is None:
+        return None  # one undivided set of games with no proven title game: can't tell sides
+    winners = {mid for mid, v in cls["by_matchup_id"].items() if v["tier"] != TIER_CONSOLATION}
+    if not winners:
+        return None
+    games = (
+        session.execute(
+            select(Matchup.week, Matchup.team_id, Matchup.opponent_team_id).where(
+                Matchup.matchup_id.in_(winners), Matchup.opponent_team_id.is_not(None)
+            )
+        )
+        .tuples()
+        .all()
+    )
+    if not games:
+        return None
+    first = min(w for w, _, _ in games)
+    round1 = sorted({tuple(sorted((a, b))) for w, a, b in games if w == first and b is not None})
+    in_r1 = {t for pair in round1 for t in pair}
+    field_ids = {t for _, a, b in games for t in (a, b) if t is not None}
+    bye_ids = field_ids - in_r1
+    field = len(field_ids)
+    if field < 2 or len(bye_ids) != bye_count(field):
+        return None
+    return {
+        "field": field,
+        "byes": len(bye_ids),
+        "round1": [(int(a), int(b)) for a, b in round1],
+        "bye_ids": {int(t) for t in bye_ids},
     }
 
 

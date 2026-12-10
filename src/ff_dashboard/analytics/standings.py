@@ -247,6 +247,18 @@ _NO_RACE: dict[str, Any] = {
 }
 
 
+def _derived_seeds_fit(result: dict[str, Any], derived: dict[str, Any]) -> bool:
+    """A legacy race is shown only for a decided season whose wins→PF seeds fit the bracket."""
+    from ff_dashboard.analytics.bracket import seeds_fit
+
+    if result["method"] != "final" or result["bye_count"] != derived["byes"]:
+        return False
+    seeds = {int(t): int(v["seed"]) for t, v in result["teams"].items() if v["seed"] is not None}
+    return seeds_fit(
+        derived["round1"], derived["bye_ids"], seeds, derived["field"], derived["byes"]
+    )
+
+
 def _race_fields(
     session: Session,
     season: Season,
@@ -264,6 +276,14 @@ def _race_fields(
     for r in rows:
         r.update({"seed": None, "seed_range": None, "playoff_status": None})
     field = playoff_field_size(season) if enabled else None
+    derived = None
+    if field is None and enabled:
+        # Legacy seasons stored no field size: read it from the bracket (A2), lazily —
+        # ``bracket`` → ``conferences`` → ``brackets`` would cycle at import time.
+        from ff_dashboard.analytics.bracket import derived_winners_structure
+
+        derived = derived_winners_structure(session, season_id)
+        field = derived["field"] if derived is not None else None
     if field is None:
         return dict(_NO_RACE)
     teams = [
@@ -281,6 +301,8 @@ def _race_fields(
     result = playoff_race(teams, remaining, field)
     if result is None:
         return dict(_NO_RACE)
+    if derived is not None and not _derived_seeds_fit(result, derived):
+        return dict(_NO_RACE)  # a bracket seeded some other way: no seeds, never wrong ones
     for r in rows:
         r.update(result["teams"][r["team_id"]])
     method = result["method"]
