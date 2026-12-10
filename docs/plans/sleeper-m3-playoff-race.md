@@ -203,6 +203,16 @@ def playoff_scenarios(
   in `lib/platform.ts` (render-only; the trust model "the analytics compute, the narration only
   narrates").
 
+**Plausibility (user, 2026-12-10).** Decimal scoring makes game ties practically impossible, and
+margins far outside a normal week are long shots. So:
+- **Badges** stay strictly sound: a status shows only if it holds in every outcome, ties and extreme
+  margins included. A "clinched" that is only 99.9% safe is not clinched.
+- **Scenarios** leave out tie outcomes (as Sleeper does). Each path carries a plausibility from the
+  season's weekly score distribution (mean/SD of counted weeks, a BFF helper, computed and not
+  hardcoded). Paths below a threshold (default 0.1%, a named constant) are grouped as "N long-shot
+  paths", collapsed, never deleted. An "outscore by N+" condition is shown with its margin, so readers
+  can judge it.
+
 Tests: the Sleeper transcript (§6), plus synthetic cases: one condition; an OR of two; a PF
 `outscore` condition with the right margin; and no entry for a decided goal.
 
@@ -292,6 +302,17 @@ noise. Speculation waits. The BFF emits `playoff_race_phase: "early" | "open" | 
     bye goals); (c) each of our condition sets is minimal. It does **not** assert equality with
     Sleeper's list: our engine is allowed to be more complete. Port the simulation as a property test
     (seeded, ~20k samples, so it runs quickly).
+  - **Re-run with realistic scores** (normal, the 2026 weeks 1–13 mean 122.75 / SD 29.63; user's point:
+    huge margins and ties are near-impossible with decimal scoring). The uncovered byes for 195/199/200
+    fall to ≤ 0.08%, which are long shots. **One realistic case remains:** 197 wins, 199 and 200 win,
+    195 loses, and 197 stays ahead of 199 (3.26) and 200 (14.46) in PF. Probability ≈ 2.7%, which is
+    17% of 197's byes. Plain wins→PF gives 197 the bye there, but Sleeper lists no path. Either Sleeper
+    curates its list, or it resolves 3+-team record ties differently from a plain PF sort. **Open
+    (M3-Q1):** settle it with the next 3+-way record tie in Sleeper's captured bracket seeding (§0.2).
+    That is an automatic check after every capture. Until then, the engine stays wins→PF, which is the
+    rule every listed Sleeper path agrees with.
+  - Property test: sample from the season's own score distribution (seeded), not uniform, so the
+    check weights realistic outcomes.
   - Presentation takeaway: show Sleeper-like short paths first (fewest conditions), and the full list
     behind "All paths".
 - Bracket seed cross-check (§0.2): seeds from `playoff_brackets` slot structure == our `seed`s on the
