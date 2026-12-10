@@ -4,6 +4,17 @@ Reverse-chronological history for completed passes, audits, and notable data-reg
 Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organized records see
 `docs/archive/COMPLETED_WORK.md` (all finished work) and `docs/ACTIVE_WORK.md` (all remaining work).
 
+## 2026-12-09 — Release v0.6.1 (dev → main promotion)
+
+- **Reserve-slot badges follow Sleeper eligibility** (#151): RES/IR-slot players are checked
+  against the season's Sleeper `reserve_allow_*` settings and kickoff status. Eligible non-players
+  show their flag (`IR`, `SUS`, `NA`…); ineligible or played placements show **`IR HOLD`**. NFL.com
+  seasons keep the RES/INJ fallback.
+- **Tracked upstream S5-D5 revision** (#152): unnamed Sleeper teams now show the Sleeper username
+  (danger-zone #109); fixture assertion and `sleeper-home` baseline updated, so the `dev` gate is green again.
+- **Version bumped `0.6.0` → `0.6.1`** (patch: no contract change); `dev` promoted to `main`,
+  tagged `v0.6.1`.
+
 ## 2026-12-09 — Release v0.6.0 (dev → main promotion) + danger-zone v2.0.8
 
 - **Sleeper projections preferred, ESPN gap-fill labelled** (#148): box-score rows carry
