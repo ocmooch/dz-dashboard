@@ -20,6 +20,27 @@ rows (6 games).
 So BUILD should land before 2026-12-16 if the race is to be seen live. Otherwise it ships as the
 final-state view (line + seeds) plus next season's race. Tell the user this.
 
+### 0.1 Sleeper's own "Playoff Scenarios" view (user, 2026-12-10)
+
+The Sleeper app has a "Playoff Scenarios" link at the top of its Standings section. It breaks down
+berth and bye clinching scenarios, including what has to break each team's way. Its standings also
+flag teams that have clinched or been eliminated. The user's direction:
+
+- **Treat it as the source of truth** for the dashboard's own analysis (accuracy check), and as
+  **presentation guidance** (what to say, and when).
+- **It appeared only this week** (week 14). So: tell users the race view will arrive as the
+  playoffs approach, but don't show noisy scenario analysis before the picture has real clarity.
+  Some members will still be curious about seeds, berths and byes in weeks 13–14, so an earlier,
+  quieter view has value.
+
+**It isn't in any API we can use.** The public API (docs.sleeper.com) has only
+`winners_bracket` / `losers_bracket` for playoffs. A grep of every captured Sleeper payload through
+2026-12-09 (rosters, league, brackets, transactions) finds no clinch, scenario or odds field. The app's
+view runs on Sleeper's private internal API. We don't scrape it: it's undocumented, and it would need a
+time-critical job (against the retroactive-capture preference). So the comparison is **manual**: a
+transcript of the Sleeper page, recorded with `team_id`s only (no names, public repo), becomes the
+known-answer fixture in §6.
+
 ## 1. Scope
 
 Hard requirements (from the review):
@@ -111,6 +132,32 @@ Known-answer tests, `tests/dashboard/test_playoff_race.py` (synthetic, no DB):
    or `alive`).
 10. `bye_count(6) == 2`, `bye_count(4) == 0`, `bye_count(5) == 3`.
 
+### 2.1 Scenarios: "what needs to break your way" (`playoff_scenarios`, same module)
+
+```python
+def playoff_scenarios(
+    teams: list[RaceTeam], remaining: list[tuple[int, int]], field_size: int,
+) -> dict[int, list[dict[str, Any]]] | None:
+    """team_id -> one entry per goal still undecided ("bye", "berth", or "seed:<n>"):
+    {goal, conditions: [[cond, ...], ...]}. The outer list is OR, the inner list is AND.
+    None unless the exact method applies."""
+```
+
+- Conditions are game results (`{"kind":"result","team_id":X,"result":"win"|"loss"|"tie"}`) and
+  points-for comparisons. A PF comparison reads "X outscores Y by more than the PF gap this week":
+  `{"kind":"outscore","team_id":X,"other_id":Y,"margin":gap}`. This is the only way a tie on win
+  pct is decided, so it is exact, not a guess.
+- From the enumerated outcomes, reduce each goal's winning outcome set to its **minimal sufficient
+  condition sets** (prime implicants over ≤ 6–10 game variables; small). Order them by fewest
+  conditions, as Sleeper does ("clinches with a win, OR a loss plus a 194 loss").
+- Goals already decided produce no entry: a clinched or eliminated team just gets its badge.
+- Prose is not built here: the BFF returns structure, and the SPA renders it from a fixed template
+  in `lib/platform.ts` (render-only; the trust model "the analytics compute, the narration only
+  narrates").
+
+Tests: the Sleeper transcript (§6), plus synthetic cases: one condition; an OR of two; a PF
+`outscore` condition with the right margin; and no entry for a decided goal.
+
 ## 3. Wiring
 
 - `analytics/standings.py::compute_standings`: when it is the current view, build `RaceTeam`s from
@@ -130,7 +177,10 @@ Known-answer tests, `tests/dashboard/test_playoff_race.py` (synthetic, no DB):
   `playoff_status: Literal["clinched_bye","clinched","alive","eliminated"] | None`.
 - `Standings`: `playoff_field_size: int | None`, `playoff_bye_count: int | None`,
   `playoff_race_method: Literal["final","exact","bounds"] | None`,
-  `playoff_race_provisional: bool = False`.
+  `playoff_race_provisional: bool = False`,
+  `playoff_race_phase: Literal["early","open","final"] | None` (§4.1),
+  `playoff_scenarios: list[PlayoffScenario] | None` (a new schema: `team_id`, `goal`,
+  `conditions: list[list[ScenarioCondition]]`; `null` outside `open`/`exact`).
 - `BracketTeam` and `ByeTeam`: `seed: int | None = None`.
 - Update `docs/05_API_CONTRACT.md` "Seasons & standings" + the bracket shape (fields only).
 - Regenerate the client offline (`create_app().openapi()` + pinned `openapi-typescript`, see the
@@ -139,6 +189,26 @@ Known-answer tests, `tests/dashboard/test_playoff_race.py` (synthetic, no DB):
   except for routes whose payload hashes include null keys. If any hash moves, accept it with
   `scripts/snapshot_legacy_payloads.py --accept URL`, one URL at a time, after diffing. Never
   `DZ_UPDATE_GOLDEN=1`.
+
+## 4.1 When to show what (the clarity gate; computed in the BFF)
+
+Sleeper's timing is the guide. Certainty-backed facts can show any time, because they are never
+noise. Speculation waits. The BFF emits `playoff_race_phase: "early" | "open" | "final" | null`:
+
+| Phase | Rule (data-driven, no hardcoded week) | Standings shows |
+|---|---|---|
+| `early` | active season, gate not met | playoff line, current seed, the badges that are certain (rare this early). A one-line note: "Playoff scenarios open as the race takes shape." An opt-in, collapsed **"Early look"**: seed ranges from the `bounds` method, labelled as wide. |
+| `open` | gate met: any team clinched or eliminated, **or** ≤ 2 regular-season weeks remain (pending week included) | everything in `early`, plus a **Playoff Scenarios** panel (§2.1) when the method is `exact`. Otherwise seed ranges only. |
+| `final` | regular season final | line, final seeds, the badges (all decided). No scenarios panel. |
+
+- The badge rule is unchanged: a status shows only when it is proven, in every phase.
+- "≤ 2 weeks" is my default, from two facts: Sleeper showed its view at 1 week left, and the user
+  expects curiosity around weeks 13–14. The first clinch or elimination opens it earlier when the
+  race is lopsided. **Confirm with the user in BUILD.**
+- Exact scenarios with 2 weeks left need week 15's pairings too. Our capture stores only weeks up to
+  the current one. If Sleeper's matchups endpoint returns future pairings, upstream could store
+  them; that is a danger-zone ask, so log it in `ACTIVE_WORK.md` and don't block on it. Until then, a
+  2-weeks-left `open` phase shows seed ranges (bounds), and scenarios appear with 1 week left.
 
 ## 5. SPA (render only)
 
@@ -158,6 +228,15 @@ Known-answer tests, `tests/dashboard/test_playoff_race.py` (synthetic, no DB):
 
 - Unit: `tests/dashboard/test_playoff_race.py` (§2, 1–10), plus a `playoff_field_size` /
   `bye_count` test.
+- **Sleeper cross-check (the accuracy oracle):** the user's transcript of Sleeper's Playoff
+  Scenarios page for 2026 week 14 (and its standings clinch/elimination flags), anonymized to
+  `team_id`s, goes in `tests/dashboard/fixtures/sleeper_scenarios_2026w14.json`. A test feeds the
+  §0 standings + pairings to `playoff_race` / `playoff_scenarios` and must match Sleeper on every
+  team's status and every listed scenario. Any disagreement is investigated, not tuned away: it is
+  our bug, or a Sleeper rule we haven't modelled (for example its points-for tiebreak). Capture the
+  page **before the 2026-12-16 capture**: it disappears once week 14 is final.
+- Phase gate: `early` / `open` / `final` transitions (a lopsided race opens early; a close race opens
+  at ≤ 2 weeks; a final season is `final`; legacy is `null`).
 - Route/contract: extend `tests/test_d5_brackets.py` (decided fixture: final seeds, round-1
   pairings 3v6/4v5, `made_playoffs` agreement), and add a standings test on the mixed-era fixture
   (in progress, pending week → `exact` or `bounds`, `playoff_race_provisional` true). Legacy season →
@@ -174,6 +253,8 @@ Known-answer tests, `tests/dashboard/test_playoff_race.py` (synthetic, no DB):
 - Standings for an in-progress Sleeper season shows seeds, a playoff line and clinched/eliminated
   badges that match a hand check of the live DB (§0) — the BFF computes them, and the SPA does no
   math.
+- The badges and scenarios match the Sleeper Playoff Scenarios transcript (§6), with every
+  difference explained. The phase gate shows the scenarios panel only in `open`.
 - The Playoffs bracket shows seed numbers on Sleeper seasons, matching the standings seeds.
 - Legacy seasons render unchanged (null fields, no line, no seeds); live golden 0 failing.
 - Full gate green (pytest, ruff, mypy, gen:api drift, format:check, typecheck, vitest, e2e);
