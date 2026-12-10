@@ -150,3 +150,37 @@ def test_cache_memoizes_and_invalidates_on_new_run(tmp_path) -> None:
 
     reader.dispose()
     writer.dispose()
+
+
+def test_cache_computes_once_under_concurrent_first_hits(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Review L8: concurrent cold requests for one rollup wait for the first result
+    # instead of each running the slow computation.
+    import threading
+    import time
+    from types import SimpleNamespace
+
+    from ff_dashboard import cache as cache_mod
+
+    monkeypatch.setattr(cache_mod, "latest_pipeline_run", lambda _s: SimpleNamespace(run_id=1))
+    cache = AnalyticsCache()
+    calls = {"n": 0}
+    start = threading.Barrier(8)
+
+    def compute() -> str:
+        calls["n"] += 1
+        time.sleep(0.05)
+        return "value"
+
+    results: list[str] = []
+
+    def hit() -> None:
+        start.wait()
+        results.append(cache.get_or_compute(None, "slow", compute))  # type: ignore[arg-type]
+
+    threads = [threading.Thread(target=hit) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results == ["value"] * 8
+    assert calls["n"] == 1

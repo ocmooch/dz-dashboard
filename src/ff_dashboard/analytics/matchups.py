@@ -75,7 +75,12 @@ from ff_dashboard.analytics.roster_snapshots import (
 )
 from ff_dashboard.analytics.scoring import official_points_from_extra
 from ff_dashboard.analytics.season_schedule import season_schedule
-from ff_dashboard.analytics.status_timeline import badge_fields, for_player, week_status
+from ff_dashboard.analytics.status_timeline import (
+    badge_fields,
+    for_player,
+    week_status,
+    without_bye_snapshot_status,
+)
 
 if TYPE_CHECKING:
     from ff_pipeline.repository.models import Season
@@ -989,6 +994,10 @@ def _team_box(
         projection, projection_source = _pick_projection(
             projections.get(player.player_id), scoring_rules
         )
+        if slot in IR_SLOTS:
+            # A reserve-slot player can't score for the team, so a forecast (and a
+            # negative "vs projection" against it) misleads (review L4): a dash.
+            projection, projection_source = None, None
         projection_delta = (
             round(league_points - projection, 2)
             if league_points is not None and projection is not None
@@ -1018,6 +1027,8 @@ def _team_box(
         )
         # nflverse first, the Sleeper snapshot as the fallback (D7).
         status = for_player(statuses, player.player_id, played=player_played)
+        if (opponent or "").strip().lower() == "bye":
+            status = without_bye_snapshot_status(status)
         injury_payload = InjuryFields(
             injury_status=status["injury_status"],
             injury_body_part=status["injury_body_part"],

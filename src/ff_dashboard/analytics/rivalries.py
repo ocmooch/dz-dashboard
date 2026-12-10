@@ -262,7 +262,15 @@ def rivalry_streaks(session: Session) -> dict[str, Any]:
                 longest = item
 
         # The trailing run is "active" — it is the current state of the rivalry.
-        if cur_owner is not None and cur_start is not None and cur_len >= MIN_ACTIVE_STREAK:
+        # Only a live rivalry can still be riding a run: if either manager has
+        # left the league, the run ended with them (review L2).
+        if (
+            cur_owner is not None
+            and cur_start is not None
+            and cur_len >= MIN_ACTIVE_STREAK
+            and active_map.get(low, False)
+            and active_map.get(high, False)
+        ):
             opp = high if cur_owner == low else low
             active.append(
                 _streak_item(
@@ -281,7 +289,7 @@ def rivalry_streaks(session: Session) -> dict[str, Any]:
     if longest is None:
         return {"available": False, "reason": "no_meetings"}
     # Active runs lead with the most-prominent holder so the current streaks the
-    # league cares about surface first; departed-owner runs sink but stay listed.
+    # league cares about surface first.
     active.sort(
         key=lambda s: (-s["owner"].get("prominence", 0), -s["length"], s["owner"]["owner_id"])
     )

@@ -45,7 +45,7 @@ from ff_dashboard.analytics.league_changes import (
     classify,
     setting_change_events,
 )
-from ff_dashboard.analytics.platform import platform_changes
+from ff_dashboard.analytics.platform import platform_changes, season_provenance
 
 # Tier for state-table-derived changes (the setting_change classifier sets its own).
 _CATEGORY_TIER: dict[str, str] = {
@@ -760,13 +760,21 @@ def league_timeline(session: Session) -> dict[str, Any]:
 
     _assign_era_ids(rows)
 
+    # The upstream ``leagues`` row is stale (still nfl_com / 2025 after the move to
+    # Sleeper; review L7), so the league's platform and current year come from its
+    # newest played season. With no seasons, fall back to the row.
+    latest = rows[-1] if rows else None
     return {
         "league": {
             "league_id": league.league_id,
             "name": league.name,
-            "platform": league.platform,
+            "platform": (
+                season_provenance(session, int(latest["season_id"]))["platform"]
+                if latest
+                else league.platform
+            ),
             "start_year": rows[0]["season_year"] if rows else None,
-            "current_year": league.current_season_year,
+            "current_year": int(latest["season_year"]) if latest else league.current_season_year,
             "season_count": len(rows),
         },
         "seasons": rows,
