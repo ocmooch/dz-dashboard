@@ -4,6 +4,19 @@ Reverse-chronological history for completed passes, audits, and notable data-reg
 Keep `PROGRESS.md` focused on current state. For the consolidated, fully-organized records see
 `docs/archive/COMPLETED_WORK.md` (all finished work) and `docs/ACTIVE_WORK.md` (all remaining work).
 
+## 2026-12-10 — Review polish (#167, → `dev`)
+
+Closes the Low list of `docs/reviews/2026-12-sleeper-era-review.md` (L1, L3, L5, L6 were already fixed).
+- L2: "Currently riding" streaks only between two active managers (`rivalries.rivalry_streaks`).
+- L4: reserve-slot rows get no projection; a Sleeper "Out" is dropped on bye weeks; `shortPlayerName`
+  for box-score and draft chart labels.
+- L7: overview `platform` / `current_year` come from the newest played season.
+- L8: owner, manager and rivalry routes cached per pipeline run, with a per-key lock in
+  `AnalyticsCache` (live `/v1/owners` 2.08 s cold → 0.01 s warm).
+- L9: left as-is (nicknames keep their stored casing).
+- Gate: pytest 689, ruff, mypy, no contract drift, format, tsc, vitest 272; live rivalry-insights
+  parity re-baselined (active streaks 33 → 16, intended). e2e not run.
+
 ## 2026-12-10 — Release v0.7.0 (dev → main promotion)
 
 - **M3 playoff race** (#164, plan #163): exact clinch/elimination status, seed ranges and minimal
@@ -92,6 +105,25 @@ Verified together on the real DB (all four branches merged locally) with a full 
 - **Version bumped `0.4.0` → `0.5.0`**; `dev` promoted to `main`, tagged `v0.5.0`. Minor bump: new
   features, additive contract only (pre-1.0).
 
+## 2026-06-27 — Resonance Leg builds #1–#7 + Viz Lab and Insights Lab (#120, → `dev`)
+
+- **Viz primitives** in `web/src/charts/`: `LegacySpine` (career finish line, gold champion / red Sacko
+  markers; replaces the Manager Profile `RankFlow`), `DivergingBars`, `StreamArea`, `Beeswarm`,
+  `MarginLine`, `MetricScatter`, and marker/animate support in `RankFlow`.
+- **Landings:** Standings "Robbed & Blessed" luck bars and rank-race end markers; Pairwise rivalry
+  margin line; Viz Lab (`/lab`) exhibits for the dynasty stream, weekly beeswarm and efficiency scatter.
+- **BFF:** `/v1/seasons/{id}/weekly-scores`, `/v1/seasons/{id}/efficiency`, `HeadToHead.meetings[]`.
+- **Insights Lab** (`/lab/insights`, `/v1/lab/insights/{season_id}`): `analytics/insights.py`
+  insight primitives that compute facts with provenance and confidence and return `None` on a gap;
+  a narrator only arranges them into prose. Plan `docs/archive/insights-lab-v0.md`.
+- Gate green (BE 494 pytest + ruff/format/mypy; FE typecheck + 210 tests).
+
+## 2026-06-26 — Week-relative manager scoring profile (#117, → `dev`)
+
+The Manager Profile scoring card uses a week-relative tendency profile (ceiling/floor/above-median
+rates, average weekly rank, volatility) instead of a raw weekly-stdev median split; "true boom/bust"
+only for real two-sided volatility. Gate green (477 BE / 197 FE); e2e not re-run.
+
 ## 2026-06-24 — Championship flag, playoff/consolation differentiation, Sacko 💩
 
 - **Shared postseason classifier** (`analytics/bracket.py` `postseason_classification` +
@@ -113,7 +145,7 @@ Verified together on the real DB (all four branches merged locally) with a full 
   ("Most Sackos" + per-season Sacko in the dynasty timeline), and the league-history results row.
 - Schema: new `SackoRef`, `bracket_tier`/`game_label`/`is_sacko`/`sackos`/`sacko` fields; client
   regenerated. Backend 459 pass + ruff/mypy clean; FE typecheck + 194 tests green; no contract drift.
-  Plan: `docs/plans/championship-flag-consolation-sacko.md`.
+  Plan: `docs/archive/championship-flag-consolation-sacko.md`.
 
 ## 2026-06-24 — Rivalries: active-manager-focused insight bands
 

@@ -1,6 +1,6 @@
 # Bonus-scoring fidelity — remaining unresolved issues (cold-start handoff)
 
-**Companion to** `docs/plans/bonus-scoring-fidelity.md` (the original plan + its two Resolution
+**Companion to** `docs/archive/bonus-scoring-fidelity.md` (the original plan + its two Resolution
 sections). Read that first for the full diagnosis and what shipped. This doc is the **fresh-session
 entry point for the work that is still open** after the 2026-06-23 session.
 

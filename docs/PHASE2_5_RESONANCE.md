@@ -6,7 +6,7 @@
 > stays squarely Phase 2: read-only, presentation-only, all math in `analytics/`.
 
 Read this when orienting on *why* a new feature is worth building. Read `09_ROADMAP.md` for
-the P0–P12 build history; read the per-build plan in `docs/plans/` for *how*.
+the P0–P12 build history; read the per-build plan in `docs/archive/` (`resonance-*.md`, `insights-lab-v0.md`) for *how*.
 
 > **This is a guide, not a cage.** The personas, the Relive/Reckon/Reveal jobs, the metric
 > list, and the backlog are **scaffolding for generating ideas — not a closed taxonomy and not

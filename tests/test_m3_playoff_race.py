@@ -1,6 +1,6 @@
 """M3 wiring: the playoff race on standings and seeds on the official bracket.
 
-Plan ``docs/plans/sleeper-m3-playoff-race.md`` §3-§6. The engine's known answers are in
+Plan ``docs/archive/sleeper-m3-playoff-race.md`` §3-§6. The engine's known answers are in
 ``tests/dashboard/test_playoff_race.py``; this file checks the route/fixture wiring.
 """
 

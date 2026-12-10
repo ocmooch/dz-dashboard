@@ -4,7 +4,7 @@ Shared by ``scripts/snapshot_legacy_payloads.py`` (writes and checks the live go
 ``tests/test_legacy_parity.py`` (fixture + live parity). Everything here is read-only: requests
 run in-process against ``create_readonly_engine`` (``PRAGMA query_only``).
 
-Comparison rule (plan ``docs/plans/sleeper-d0-golden-snapshots.md``): ``golden ⊆ current``.
+Comparison rule (plan ``docs/archive/sleeper-d0-golden-snapshots.md``): ``golden ⊆ current``.
 Every golden key/value must be present and equal; new keys are allowed (additive contract
 changes), list lengths and order must match, and per-request volatile paths are skipped.
 """

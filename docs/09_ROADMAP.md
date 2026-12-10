@@ -309,7 +309,7 @@ Phase 2 — dz-dashboard repo (after Phase 1 lands):
 ## Sleeper era (D0–D8) — done 2026-11-10, released as v0.5.0
 
 The league moved to Sleeper for 2026. Milestones are defined in `docs/sleeper/02_DASHBOARD_BUILD_PLAN.md`;
-each has a plan + as-built in `docs/plans/sleeper-d{N}-*.md`.
+each has a plan + as-built in `docs/archive/sleeper-d{N}-*.md`.
 
 | # | Milestone | PR |
 |---|-----------|----|
@@ -323,4 +323,10 @@ each has a plan + as-built in `docs/plans/sleeper-d{N}-*.md`.
 | D7 | Player status | #134 |
 | D8 | Consistency pass, per-era visual baselines, release v0.5.0 | this release |
 
-Next: after the user-approved upstream go-live, re-walk the 2026 pages on live data (`ACTIVE_WORK.md`).
+The go-live and the live 2026 re-walk followed the same day (2026-11-10).
+
+## After the Sleeper era — review fixes + M3 (released as v0.7.0, 2026-12-10)
+
+From `docs/reviews/2026-12-sleeper-era-review.md`: H1–H3 (#159–#161), copy pass (#162), the M3
+playoff race (#164, plan `docs/archive/sleeper-m3-playoff-race.md`) and the Low-list polish (#167, on
+`dev`). No roadmap milestone is open; remaining work is in `docs/ACTIVE_WORK.md` §0.

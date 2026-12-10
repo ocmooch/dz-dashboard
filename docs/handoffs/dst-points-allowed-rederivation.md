@@ -4,10 +4,10 @@
 > **upstream** job — it changes `player_stats_scored.total_points`. The dz-dashboard SPA is
 > read-only and needs **zero changes**; it already shows the authoritative number via the
 > `analytics/scoring.py` coalesce. **Authored from** a dz-dashboard investigation, 2026-06-24.
-> **Companions:** `docs/plans/dst-deep-classification.md` (deep census — but see the correction
+> **Companions:** `docs/archive/dst-deep-classification.md` (deep census — but see the correction
 > below), memory `dst-yards-sacks-pipeline-gap`, `reconstruction-fidelity-direction`.
 >
-> **Important:** this handoff supersedes the PA section of `docs/plans/dst-deep-classification.md`.
+> **Important:** this handoff supersedes the PA section of `docs/archive/dst-deep-classification.md`.
 > Treat that older section as historical evidence only; do **not** copy its "PA = final score"
 > implementation plan.
 >
@@ -93,7 +93,7 @@ for `" punt"`, `"kicks"`, `"kickoff"`, `"field goal"`).
 
 ## Workstream A — the corrected thesis (READ THIS; the old plan is partly wrong)
 
-`docs/plans/dst-deep-classification.md` "Class A" proposed: *the exclusion is an unverified theory;
+`docs/archive/dst-deep-classification.md` "Class A" proposed: *the exclusion is an unverified theory;
 NFL.com's D/ST points-allowed is simply the opponent's final score, so delete the exclusion and source
 PA from the final score.* **That hypothesis was refuted later in the same investigation and must NOT be
 followed:**
@@ -281,7 +281,7 @@ re-running the whole audit.
 - `scripts/audit_dst_divergence.py` — offline census + `--detail PA` row dump (your primary diagnostic).
 - `tests/unit/test_team_defense.py` — offline PBP unit-test harness (`_pbp` / `_pbp_score` helpers).
 - `cli.py` commands: `team-defense --season YYYY`, `rescore` (both honor `DATABASE_URL`).
-- `docs/plans/dst-deep-classification.md` — update only after the danger-zone result is known; mark the
+- `docs/archive/dst-deep-classification.md` — update only after the danger-zone result is known; mark the
   PA-final-score thesis as refuted and summarize the actual residual.
 
 ## Done when
@@ -292,6 +292,6 @@ re-running the whole audit.
   applied to the live DB, re-audit confirms.
 - Residual PA rows (if any) documented as genuine source disagreements; owner escalation only if
   truly necessary.
-- `dst-yards-sacks-pipeline-gap` memory + `docs/plans/dst-deep-classification.md` updated with the
+- `dst-yards-sacks-pipeline-gap` memory + `docs/archive/dst-deep-classification.md` updated with the
   outcome (and the "PA = final score" hypothesis marked refuted).
 - No dashboard change. Green gate passed. Committed via `feature/*` → `dev` PR.

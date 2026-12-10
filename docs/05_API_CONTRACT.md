@@ -164,7 +164,7 @@ injection strings are treated as inert literal data — re-filtered casefold (no
 ## Sleeper era additions (D1–D7, release v0.5.0)
 
 All additive: legacy payloads keep every key and value (golden parity, `tests/golden/`). Details live
-in each plan (`docs/plans/sleeper-d*.md`).
+in each plan (`docs/archive/sleeper-d*.md`).
 
 | Endpoint / field | Milestone | What |
 |------------------|-----------|------|

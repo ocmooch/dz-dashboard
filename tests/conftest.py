@@ -600,7 +600,7 @@ def _populate(session: Session) -> None:
             # (10.0) diverges from the reconstruction's 6.0 for this week: the
             # bonus-scoring canary that proves Top Scorers / Season Totals read the
             # authoritative coalesce, not raw ``total_points``. See
-            # docs/plans/bonus-scoring-fidelity.md.
+            # docs/archive/bonus-scoring-fidelity.md.
             TeamRoster(
                 team_id=team_id[(2017, "mav")],
                 player_id=pid["raider"],

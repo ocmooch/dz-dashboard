@@ -14,6 +14,10 @@ Upstream references, by section only: `../danger-zone/docs/sleeper/04_SLEEPER_FI
 
 ## 1. Where the data is (the big gating fact)
 
+> **Status 2026-12-10: the go-live is done** (2026-11-10, after D3; `SLEEPER_AUTO_LOAD=true`). The live
+> DB carries 2026 and the Wednesday capture loads each finished week. The pre-go-live bullets below
+> are kept as the record of how it was gated; the weekly-operations bullets still apply.
+
 - **The live `fantasy.db` has no 2026 league data yet.** The season row exists
   (`season_id 17`, `platform='sleeper'`, `status='in_progress'`), with 12 owners mapped to Sleeper
   users and the old NFL.com 2026 stub quarantined. There are no 2026 teams, matchups, rosters,
