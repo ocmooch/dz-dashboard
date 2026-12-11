@@ -68,7 +68,7 @@ inventing reconciliation math.
 player_id rostered?" filter would correctly mark 1032 relevant and **wrongly exclude 25239** — the
 very record holding the data. Relevance must be evaluated over resolved identity clusters, so
 identity resolution is a prerequisite for an honest matrix. Extends open finding **F-25**
-(`docs/ACTIVE_WORK.md` §2) and the prior `docs/handoffs/players-audit-danger-zone.md`.
+(`docs/ACTIVE_WORK.md` §2) and the prior `docs/archive/players-audit-danger-zone.md`.
 
 ### 2. Data Coverage & Relevance Matrix → `data-coverage-matrix.md` (PARAMOUNT)
 The single, data-driven source of truth for **which entities are relevant to this league** and

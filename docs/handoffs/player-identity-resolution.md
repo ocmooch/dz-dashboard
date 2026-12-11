@@ -7,7 +7,7 @@ yet on the live DB, not seeded, ingest not identity-aware = Units B+C); Part B1 
 canonical = Unit D) ⊘ blocked on Part A. Live tracker: `docs/ACTIVE_WORK.md` §0. · **Repos:**
 canonical fix in
 `../danger-zone` (Phase 1); consume/detect in `dz-dashboard` (Phase 2). · **Extends:** F-25
-(`docs/ACTIVE_WORK.md` §2) + `docs/handoffs/players-audit-danger-zone.md` (D1–D5). · **Authored:**
+(`docs/ACTIVE_WORK.md` §2) + `docs/archive/players-audit-danger-zone.md` (D1–D5). · **Authored:**
 2026-06-16 against the live DB.
 
 This handoff is the *next layer* beyond the existing players-audit handoff. That one covered NULL

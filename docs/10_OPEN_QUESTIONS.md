@@ -136,7 +136,7 @@ F-49 (dashboard bracket classifier + upstream `is_consolation`). Still outside t
 player-identity metadata cleanup (F-25 D1/D2/D3/D4) — see `docs/ACTIVE_WORK.md` §2.
 
 New-session note: these are primarily `../danger-zone` tasks. For F-25, start from
-`docs/handoffs/players-audit-danger-zone.md` but use the status-update counts, not the original
+`docs/archive/players-audit-danger-zone.md` but use the status-update counts, not the original
 counts. For F-27, sanity-check reconstructed 2010-2015 scores against source NFL.com/team totals
 before calling them final. For F-49, prefer fixing source flags over adding dashboard inference.
 *(F-27 and F-49 notes are historical; both are closed.)*

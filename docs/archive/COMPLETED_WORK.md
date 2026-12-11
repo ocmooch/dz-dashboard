@@ -232,7 +232,7 @@ The wave of branches that earlier docs described as "awaiting PR" all landed:
 - **B4:** confirmed the contamination guard after the danger-zone D5 fix — duplicate cross-team
   roster groups and home/away lineup intersections were 0 on the real DB.
 
-(The upstream half of this audit is still open — see `docs/handoffs/players-audit-danger-zone.md`
+(The upstream half of this audit is still open — see `docs/archive/players-audit-danger-zone.md`
 and `docs/ACTIVE_WORK.md` §2 F-25.)
 
 ---
