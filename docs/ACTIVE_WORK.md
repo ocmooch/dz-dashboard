@@ -346,5 +346,5 @@ From `docs/10_OPEN_QUESTIONS.md` — input-gathering, not blocking work:
 - `PROGRESS.md` — current-state snapshot
 - `docs/reviews/2026-06-in-browser-review.md` — the 48-finding review (F-01–F-48); the canonical
   finding reference the UP program still cites
-- `docs/handoffs/players-audit-danger-zone.md` — the F-25 upstream handoff (D1–D5)
+- `docs/archive/players-audit-danger-zone.md` — the F-25 upstream handoff (D1–D5); archived, F-25 closed 2026-12-10
 - `docs/archive/COMPLETED_WORK.md` — everything already shipped

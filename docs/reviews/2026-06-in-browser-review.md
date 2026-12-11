@@ -437,7 +437,7 @@ response excerpt, not a paragraph.
   **2012 wk3–16 and 2013 wk0–16** — note the suspicious **week 0** entry (likely a preseason/import
   artifact worth auditing in the same pass).
 - Suspected location: Phase-1 roster→player matching (`ff_pipeline`); precedent for triage→ship:
-  `docs/archive/COMPLETED_WORK.md` §4 + `docs/handoffs/players-audit-danger-zone.md`.
+  `docs/archive/COMPLETED_WORK.md` §4 + `docs/archive/players-audit-danger-zone.md`.
 - Note: per CLAUDE.md, Phase-1 changes are restricted to additive read-only helpers; if the fix
   must mutate `team_rosters` matching it belongs in the **pipeline repo**, not the dashboard —
   scope that boundary explicitly in the pass's PLAN session.
@@ -823,7 +823,7 @@ dz-dashboard now renders the exact transaction log while keeping roster diffs as
 ## Proposed fix passes
 
 Precedent for triage→ship-in-passes: `docs/archive/COMPLETED_WORK.md` §4 +
-`docs/handoffs/players-audit-danger-zone.md`.
+`docs/archive/players-audit-danger-zone.md`.
 
 **On batch count.** The ideal is 2–4 batches; this review covered the whole app and surfaced 48
 findings spanning every layer, so collapsing to 4 would force mega-PRs that break the
@@ -960,7 +960,7 @@ first (data/analytics foundations → analytics → views).
   Still UP: the 2026-06-07 spot check found duplicate roster rows fixed (0 same-player/team-week
   duplicates), but residual player metadata/ghost counts remain (`last_season` nulls, rostered
   `rookie_year` nulls, never-rostered/never-scored players). **Next session:** rerun the audit
-  queries in `docs/handoffs/players-audit-danger-zone.md`, classify residual rows as fixable
+  queries in `docs/archive/players-audit-danger-zone.md`, classify residual rows as fixable
   identity/metadata bugs vs true source gaps, and update both the DB and handoff counts.
 - **F-37 tier 2 — nfl.com transactions scrape.** **Partly landed upstream and consumed by
   dz-dashboard:** the local `danger-zone` DB now has dated transaction rows with

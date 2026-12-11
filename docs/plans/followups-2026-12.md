@@ -55,7 +55,7 @@ are updated; the PR goes to `dev`.
 ## Track 2 — upstream F-25 (`../danger-zone`, separate branch/PR)
 
 A9–A11: backfill `last_season` / `rookie_year`, document `is_active` and the ghost-player policy, and
-rerun the audit counts in `docs/handoffs/players-audit-danger-zone.md`. The live DB is written only
+rerun the audit counts in `docs/archive/players-audit-danger-zone.md`. The live DB is written only
 by danger-zone's own reviewed load path, never by this repo. Then the dashboard adds `PlayerOut.last_season`
 (+ `gen:api`), in Track 1 if it is still open, else as its own small PR.
 
