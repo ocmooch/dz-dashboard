@@ -30,7 +30,7 @@ race (v0.7.0) and the review polish (#167). There are **no open feature branches
 - ☐ M3-Q1 stays open: the 2026 4-way 8–5 tie is consistent with plain PF, but week 14 is pending (§5).
 
 **Upstream (`../danger-zone`)** — detail in §2:
-- ◐ F-25 player-metadata residuals (`last_season` / `rookie_year` nulls, ghost-player policy).
+- ☑ F-25 player-metadata residuals: closed 2026-12-10. The residual nulls are honest gaps, the ghost policy is `league_relevant`, and `last_season` is already rendered.
 - ☐ M3 asks: per-capture seeding history; future-week pairings.
 - ☐ FFC 2025 ADP — absent at the source; nothing to do until FFC republishes.
 
@@ -86,7 +86,7 @@ These are **not dashboard PRs.** They live in `../danger-zone` (ff-pipeline). Ea
 retires one or more dashboard findings without a dashboard code change (read-only boundary), except
 where a small additive consume-step is noted. Full finding text:
 `docs/reviews/2026-06-in-browser-review.md`. Status re-verified 2026-12-10 against the live DB
-(read-only) and danger-zone history. **Still open here:** F-25 residuals, the M3 asks, FFC 2025 ADP.
+(read-only) and danger-zone history. **Still open here:** the M3 asks, FFC 2025 ADP.
 Everything else in this section is ☑ and kept as a record.
 
 ### M3 playoff-race asks ☐ ⤴ (additive)
@@ -117,23 +117,19 @@ precede any schema or manager-record reinterpretation. The commissioner-history 
 template to mirror (migration + seed YAML + loader + `queries.*` helper) — see
 `docs/archive/commissioner-history.md`. (See memory `owner-vs-team-identity`.)
 
-### F-25 — Residual player-identity cleanup ◐ ⤴ (improved, not closed)
-Rerun the player-audit queries in `docs/handoffs/players-audit-danger-zone.md` (use the
-status-update counts), then fix or document the residuals upstream. Real-DB residual re-counted
-2026-12-10 (5014 players now, incl. Sleeper-era rows):
-- D1 `last_season IS NULL` = 276 (was 277 in June); still open.
-- D2 league-rostered `rookie_year IS NULL` = 38; unchanged, open.
-- D4 never-rostered / never-scored "ghost" players = 400; scope-policy decision still open.
-- D5 duplicate same-player/season/week roster rows = **0** → resolved.
-- D3 `is_active` semantics + stale `nfl_team` — needs a documented, stable definition.
-- Cross-source `player_id` splits: ☑ closed by the Data Integrity program (#77 + danger-zone
-  crosswalk and identity-aware ingest, see §0 record).
-- NFL.com source-ID ownership leakage is now closed: an authenticated 2010–2025 draft/transaction
-  sweep found and repaired 34 misassignments, the strict upstream audit reports zero, and the
-  dashboard coverage matrix exposes any recurrence. Remaining F-25 work is metadata/scope cleanup,
-  not roster/transaction identity ownership.
-- Coordinated dashboard add: expose `last_season` on `PlayerOut` once D1 is fully populated
-  (additive; run `gen:api` drift check in the same cycle).
+### F-25 — Residual player-identity cleanup ☑ (closed 2026-12-10)
+Re-audited 2026-12-10 against the live DB (read-only, 5,014 players). The upstream record is the
+re-audit paragraph in danger-zone `docs/04_DATA_MODEL.md` (danger-zone PR #112).
+- D1/D2: `last_season IS NULL` = 276, and 38 of those are league-rostered: 32 synthetic team DEF rows,
+  4 NFL.com-only aliases, 1 stale `gsis_id`, and 1 unlinked Sleeper row. None has source rows to backfill
+  from, so they are honest gaps. The A11 backfill was not needed.
+- D3: `is_active` is documented upstream as the raw nflverse status snapshot, not league relevance.
+  Historical views never read it.
+- D4: ghosts grew to 2,281 as nflverse and Sleeper ingestion widened. The policy is unchanged (A9): keep
+  them, and filter with `league_relevant` / `first_rostered_season`. Dashboard search already does this.
+- D5: duplicate roster rows = 0.
+- Cross-source `player_id` splits and NFL.com source-ID leakage are ☑ closed (Data Integrity program).
+- `last_season` is already on the BFF player detail and rendered with a `DataGap` when NULL.
 (See memory `player-stub-duplicates`.)
 
 ### F-27 — Trust check on reconstructed pre-2016 scoring ☑ (validated 2026-06-23/24)

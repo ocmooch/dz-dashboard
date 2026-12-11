@@ -59,6 +59,13 @@ rerun the audit counts in `docs/handoffs/players-audit-danger-zone.md`. The live
 by danger-zone's own reviewed load path, never by this repo. Then the dashboard adds `PlayerOut.last_season`
 (+ `gen:api`), in Track 1 if it is still open, else as its own small PR.
 
+**Outcome (2026-12-10):** already done upstream before this track started. `last_season` was populated
+wherever nflverse matches, and the semantics and ghost policy were documented in danger-zone
+`docs/04_DATA_MODEL.md`. The dashboard already renders `last_season`. The residual nulls have no rows to
+backfill from, so A11's backfill was dropped (backfilling DEF rows would invent a career). Upstream defines
+`is_active` as the raw nflverse status snapshot, which supersedes A10's wording. The only change was
+re-audit counts (danger-zone PR #112). F-25 is closed.
+
 ## Track 3 — config ledger / league-history expansion (A13)
 
 PLAN session only after Tracks 1–2: write `docs/plans/league-config-ledger.md` from ACTIVE_WORK §3
